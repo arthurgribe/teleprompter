@@ -231,7 +231,7 @@ function envia(ev, payload) { if (canal && conectado) canal.send({ type: "broadc
 function conecta(papel, aoPresenca) {
   if (!window.supabase) { setTimeout(() => conecta(papel, aoPresenca), 1000); return; }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
-  canal = sb.channel("tp-" + SALA, { config: { broadcast: { self: false }, presence: { key: papel + "-" + Math.random().toString(36).slice(2, 8) } } });
+  canal = sb.channel("tp2-" + SALA, { config: { broadcast: { self: false }, presence: { key: papel + "-" + Math.random().toString(36).slice(2, 8) } } });
   ["cmd", "estado", "roteiro", "ping"].forEach(ev => canal.on("broadcast", { event: ev }, m => ouve[ev] && ouve[ev](m.payload || {})));
   canal.on("presence", { event: "sync" }, () => {
     const k = Object.keys(canal.presenceState());
@@ -409,7 +409,7 @@ function controle() {
     [...$("blocos").children].forEach((el, i) => el.classList.toggle("atual", i === E.sec));
     ritmo();
   }
-  ouve.estado = s => { E = s; recebido = performance.now(); desenha(); status(); };
+  ouve.estado = s => { if (!s || !Array.isArray(s.secs) || (s.secs.length && !Array.isArray(s.secs[0]))) return; E = s; recebido = performance.now(); desenha(); status(); };
   ouve._ok = () => { envia("ping", {}); status(); };
   ouve._status = status;
   setInterval(() => { status(); ritmo(); }, 500);
