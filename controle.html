@@ -64,6 +64,15 @@ html[data-modo=tela]::-webkit-scrollbar{display:none}
 #prep .qr{display:inline-block;background:#fff;padding:8px;border-radius:8px;margin-top:8px}
 #prep code{color:var(--texto);font-family:var(--fonte);font-weight:700;word-break:break-all}
 #prep .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#prep .acoes.rot{margin-top:10px}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+label.btn:focus-within{outline:3px solid var(--adiantado);outline-offset:2px}
+.oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#rotAtual{margin:3px 0 0}
+#rotAtual b{color:var(--texto)}
+#colarCx{margin-top:10px;display:grid;gap:10px;justify-items:start}
+#prep .dica{color:var(--apagado);font-size:14px;margin:8px 0 0}
+#rotMsg{color:var(--certo);font-weight:700}
 .btn{min-height:48px;padding:0 20px;border-radius:12px;border:1.5px solid var(--borda);background:var(--grafite);font-weight:700}
 .btn.forte{background:var(--texto);color:#000;border-color:var(--texto)}
 #prep .atalhos{color:var(--apagado);font-size:14px;margin-top:22px}
@@ -131,9 +140,22 @@ textarea{width:100%;min-height:150px;background:#0b0b0c;color:var(--texto);borde
     <div class="caixa">
       <h1>Teleprompter do webinário</h1>
       <p class="sub">Prepare a tela uma vez, antes de começar.</p>
-      <div class="passo"><span class="n">1</span><div><b>Abra como aplicativo</b><p id="instTxt">Assim a janela fica sem abas e sem barra de endereço.</p><button class="btn forte" id="instalar" hidden>Instalar o app Tela</button></div></div>
-      <div class="passo"><span class="n">2</span><div><b>Posicione a janela</b><p>Deixe a janela no topo do monitor, logo abaixo da webcam: larga o bastante para a coluna de texto e baixa, ocupando mais ou menos um terço da tela.</p></div></div>
-      <div class="passo"><span class="n">3</span><div><b>Abra o controle</b><p>No celular do David ou no computador do Arthur, aponte a câmera para o código ou abra o link.</p><code id="linkCtl"></code><br><span class="qr" id="qr"></span></div></div>
+      <div class="passo"><span class="n">1</span><div><b>Escolha o roteiro</b>
+        <p id="rotAtual"></p>
+        <div class="acoes rot">
+          <label class="btn forte">Subir arquivo do roteiro<input type="file" id="arq" class="oculto" accept=".md,.txt,text/plain,text/markdown"></label>
+          <button class="btn" id="colarBtn">Colar o texto</button>
+          <button class="btn" id="origBtn">Usar o roteiro original</button>
+        </div>
+        <div id="colarCx" hidden>
+          <textarea id="colarTx" name="roteiro" aria-label="Texto do roteiro" autocomplete="off" spellcheck="false" placeholder="Cole aqui o roteiro (do Google Docs, do Word ou do arquivo .md)…"></textarea>
+          <button class="btn forte" id="colarOk">Usar este texto</button>
+        </div>
+        <p class="dica">Aceita arquivo .md ou .txt, ou texto colado de qualquer lugar. Para o controle mostrar os blocos e o tempo, use títulos assim: <b>## 1. Abertura (0 a 3 min)</b>.</p>
+      </div></div>
+      <div class="passo"><span class="n">2</span><div><b>Abra como aplicativo</b><p id="instTxt">Assim a janela fica sem abas e sem barra de endereço.</p><button class="btn forte" id="instalar" hidden>Instalar o app Tela</button></div></div>
+      <div class="passo"><span class="n">3</span><div><b>Posicione a janela</b><p>Deixe a janela no topo do monitor, logo abaixo da webcam: larga o bastante para a coluna de texto e baixa, ocupando mais ou menos um terço da tela.</p></div></div>
+      <div class="passo"><span class="n">4</span><div><b>Abra o controle</b><p>No celular do David ou no computador do Arthur, aponte a câmera para o código ou abra o link.</p><code id="linkCtl"></code><br><span class="qr" id="qr"></span></div></div>
       <div class="acoes"><button class="btn forte" id="pronto">Tela pronta</button><button class="btn" id="cheia">Tela cheia</button></div>
       <p class="atalhos">Teclado: <kbd>Espaço</kbd> roda e pausa · <kbd>↑</kbd> <kbd>↓</kbd> voltam e avançam · <kbd>←</kbd> <kbd>→</kbd> mudam a velocidade · <kbd>+</kbd> <kbd>−</kbd> mudam a letra · <kbd>H</kbd> mostra este painel.</p>
     </div>
@@ -311,12 +333,36 @@ function tela() {
   };
   ouve.cmd = c => { if (acoes[c.op]) { acoes[c.op](Number(c.v) || 0); publica(); } };
   ouve.ping = publica;
+  /* troca de roteiro: pela tela inicial (arquivo ou texto colado) ou pelo controle */
+  function resumo() {
+    const nome = guarda.get("roteiroNome", null) || "Roteiro do webinário (original)";
+    const nb = blocos.filter(b => b.t === "sec").length, np = blocos.filter(b => b.t === "p").length;
+    $("rotAtual").innerHTML = `Em uso: <b>${esc(nome)}</b> · ${np} trechos de fala${nb ? ` em ${nb} blocos` : ", sem blocos de tempo"}.`;
+  }
+  function usaRoteiro(texto, nome) {
+    if (typeof texto !== "string" || texto.length > 400000) return false;
+    const novo = texto === null ? ROTEIRO_PADRAO : texto;
+    if (!ler(novo).some(b => b.t === "p")) return false;
+    md = novo;
+    guarda.set("roteiro", nome ? md : null); guarda.set("roteiroNome", nome || null); guarda.set("pos", 0);
+    S.rodando = false; monta(); vai(0); aplica(); resumo(); publica();
+    return true;
+  }
+  const avisa = ok => { const el = $("rotAtual"); if (!ok) { el.innerHTML = '<span style="color:var(--atrasado)">Não achei texto para ler nesse roteiro. Confira o arquivo ou o texto colado.</span>'; setTimeout(resumo, 4000); } };
   ouve.roteiro = r => {
-    if (typeof r.md !== "string" || r.md.length > 400000) return;
-    md = r.padrao ? ROTEIRO_PADRAO : r.md;
-    guarda.set("roteiro", r.padrao ? null : md);
-    S.rodando = false; monta(); vai(0); aplica(); publica();
+    if (typeof r.md !== "string") return;
+    if (r.padrao) usaRoteiro(ROTEIRO_PADRAO, null); else usaRoteiro(r.md, "Roteiro enviado pelo controle");
   };
+  $("arq").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    avisa(usaRoteiro(await f.text(), f.name)); e.target.value = "";
+  };
+  $("colarBtn").onclick = () => { $("colarCx").hidden = !$("colarCx").hidden; if (!$("colarCx").hidden) $("colarTx").focus(); };
+  $("colarOk").onclick = () => {
+    const t = $("colarTx").value.trim(); if (!t) { $("colarTx").focus(); return; }
+    const ok = usaRoteiro(t, "Texto colado"); avisa(ok); if (ok) { $("colarTx").value = ""; $("colarCx").hidden = true; }
+  };
+  $("origBtn").onclick = () => usaRoteiro(ROTEIRO_PADRAO, null);
   ouve._ok = publica;
   ouve._status = ok => { $("offline").hidden = ok; };
 
@@ -334,6 +380,7 @@ function tela() {
   }
 
   addEventListener("keydown", e => {
+    if (/TEXTAREA|INPUT/.test(e.target.tagName)) return;
     const mapa = { " ": ["toggle"], ArrowUp: ["nudge", -2], ArrowDown: ["nudge", 2], PageUp: ["nudge", -3], PageDown: ["nudge", 3],
       ArrowLeft: ["speed", -0.5], ArrowRight: ["speed", 0.5], "+": ["font", 4], "=": ["font", 4], "-": ["font", -4] };
     const a = mapa[e.key];
@@ -360,10 +407,8 @@ function tela() {
   $("linkCtl").textContent = link;
   try { new QRCode($("qr"), { text: link, width: 150, height: 150 }); } catch { $("qr").hidden = true; }
 
-  aplica(); monta();
+  aplica(); monta(); resumo();
   vai(guarda.get("pos", 0));
-  if (instalado()) $("prep").hidden = guarda.get("visto", false);
-  guarda.set("visto", true);
   requestAnimationFrame(quadro);
   conecta("tela");
 }

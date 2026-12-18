@@ -1,7 +1,7 @@
 // Service worker do teleprompter: abre mesmo se a internet oscilar.
 // Arquivos do próprio app: rede primeiro (pega o roteiro novo), cache se cair.
 // Fontes e bibliotecas de fora: cache primeiro.
-const CACHE = "tp-mxtd9dnf";
+const CACHE = "tp-mxtdndnz";
 const BASE = ["./", "index.html", "controle.html", "tela.webmanifest", "controle.webmanifest",
   "icones/tela-192.png", "icones/tela-512.png", "icones/controle-192.png", "icones/controle-512.png"];
 
