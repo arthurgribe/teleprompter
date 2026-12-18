@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-modo="controle">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Teleprompter · Controle</title>
+<link rel="manifest" href="controle.webmanifest">
+<link rel="icon" href="icones/controle-192.png">
+<link rel="apple-touch-icon" href="icones/controle-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --preto:#000;
+  --texto:#ededed;
+  --apagado:#8c8c8c;
+  --grafite:#1a1b1e;
+  --borda:#2e3035;
+  --noar:#e5322d;     /* luz de "no ar" da câmera */
+  --certo:#34c27a;
+  --adiantado:#5aa9ff;
+  --atrasado:#f5a524;
+  --fonte:"Atkinson Hyperlegible",system-ui,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--preto);color:var(--texto);font-family:var(--fonte);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--adiantado);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* =================== TELA =================== */
+html[data-modo=tela]{scrollbar-width:none}
+html[data-modo=tela]::-webkit-scrollbar{display:none}
+.tela{--fs:56px;--col:28;--faixa:28vh}
+#arrasta{position:fixed;top:env(titlebar-area-y,0);left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,28px);-webkit-app-region:drag;app-region:drag;z-index:5}
+#rolo{width:min(calc(var(--col) * 1ch), 94vw);margin:0 auto;padding:var(--faixa) 0 100vh;font-size:var(--fs);line-height:1.5;font-weight:400;letter-spacing:.01em;hyphens:none;overflow-wrap:break-word}
+#rolo p{margin:0 0 .8em}
+#rolo b{font-weight:700}
+#rolo .bloco{height:1.2em}
+#rolo .fim{color:var(--apagado);font-size:.45em}
+/* o que já foi lido some; o que vem mais abaixo fica um pouco mais fraco */
+#acima{position:fixed;left:0;right:0;top:0;height:var(--faixa);background:linear-gradient(rgba(0,0,0,.94) 55%,rgba(0,0,0,.7));pointer-events:none}
+#abaixo{position:fixed;left:0;right:0;bottom:0;height:calc(100vh - var(--faixa) - var(--fs) * 3.2);background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55));pointer-events:none}
+/* a faixa de leitura: dois traços nas bordas da coluna; ficam vermelhos quando o texto está rodando */
+.traco{position:fixed;font-size:var(--fs);top:calc(var(--faixa) + .2em);width:.16em;height:1.1em;border-radius:3px;background:#3a3a3a;pointer-events:none;transition:background .25s}
+#tracoE{left:max(4px,calc(50% - min(calc(var(--col) * 1ch), 94vw) / 2 - .5em))}
+#tracoD{right:max(4px,calc(50% - min(calc(var(--col) * 1ch), 94vw) / 2 - .5em))}
+.tela.rodando .traco{background:var(--noar)}
+#offline{position:fixed;right:12px;bottom:12px;font-size:14px;color:var(--atrasado);background:#000;padding:4px 8px;border-radius:6px}
+
+/* painel de preparo da tela (some ao começar) */
+#prep{position:fixed;inset:0;background:rgba(0,0,0,.94);overflow:auto;display:grid;place-items:center;padding:32px 20px;font-size:17px;line-height:1.5;z-index:10}
+#prep .caixa{width:min(620px,100%)}
+#prep h1{font-size:30px;line-height:1.15;margin:0 0 6px}
+#prep .sub{color:var(--apagado);margin:0 0 22px}
+#prep .passo{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 18px}
+#prep .n{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--borda);display:grid;place-items:center;font-weight:700;font-size:15px}
+#prep .passo p{margin:3px 0 0}
+#prep .qr{display:inline-block;background:#fff;padding:8px;border-radius:8px;margin-top:8px}
+#prep code{color:var(--texto);font-family:var(--fonte);font-weight:700;word-break:break-all}
+#prep .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:1.5px solid var(--borda);background:var(--grafite);font-weight:700}
+.btn.forte{background:var(--texto);color:#000;border-color:var(--texto)}
+#prep .atalhos{color:var(--apagado);font-size:14px;margin-top:22px}
+#prep .atalhos kbd{font-family:var(--fonte);border:1px solid var(--borda);border-radius:5px;padding:0 6px;color:var(--texto)}
+
+/* =================== CONTROLE =================== */
+.ctl{background:#0f1012;min-height:100vh;padding:max(12px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));font-size:16px;line-height:1.45}
+.grade{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+@media (min-width:900px){.grade{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.col-d{position:sticky;top:12px}}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--apagado);font-size:14px;min-height:28px}
+.lig{display:flex;align-items:center;gap:8px}
+.lig i{width:10px;height:10px;border-radius:50%;background:var(--atrasado)}
+.lig.ok i{background:var(--certo)}
+.lig.mal i{background:var(--noar)}
+.cartao{background:var(--grafite);border:1px solid var(--borda);border-radius:16px;padding:16px}
+.relogio{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#crono{font-size:52px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#ritmo{font-weight:700;font-size:17px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor}
+#ritmo.certo{color:var(--certo)}#ritmo.adiantado{color:var(--adiantado)}#ritmo.atrasado{color:var(--atrasado)}#ritmo.muito{color:var(--noar)}#ritmo.neutro{color:var(--apagado)}
+#bloco{margin-top:10px;color:var(--apagado)}
+#bloco b{color:var(--texto)}
+#lendo{margin-top:14px;border-left:4px solid var(--borda);padding:2px 0 2px 14px;transition:border-color .25s}
+.ctl.rodando #lendo{border-left-color:var(--noar)}
+#lendo .rot{font-size:13px;color:var(--apagado);margin-bottom:4px}
+#atual{font-size:21px;line-height:1.45;margin:0;max-height:9.5em;overflow:hidden}
+#prox{font-size:16px;color:var(--apagado);margin:10px 0 0}
+#play{width:100%;min-height:112px;border-radius:18px;border:0;background:var(--texto);color:#000;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:14px}
+#play .luz{width:16px;height:16px;border-radius:50%;background:#000}
+.ctl.rodando #play{background:transparent;color:var(--texto);border:2px solid var(--noar)}
+.ctl.rodando #play .luz{background:var(--noar);box-shadow:0 0 0 6px rgba(229,50,45,.2)}
+.fileira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.fileira button,.passo-v button{min-height:64px;border-radius:14px;border:1.5px solid var(--borda);background:var(--grafite);font-size:18px;font-weight:700}
+.fileira button:active,.passo-v button:active,#blocos button:active{background:#26282d}
+@media (hover:hover){.fileira button:hover,.passo-v button:hover,#blocos button:hover,.aj .larga:hover,.btn:hover{border-color:#5a5d64}#play:hover{filter:brightness(1.08)}}
+.aj .larga.confirma{border-color:var(--atrasado);color:var(--atrasado)}
+.passo-v{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;margin-top:10px}
+.passo-v button{font-size:28px;line-height:1}
+.passo-v .v{text-align:center;color:var(--apagado);font-size:14px}
+.passo-v .v b{display:block;color:var(--texto);font-size:24px;font-variant-numeric:tabular-nums}
+h2{font-size:15px;color:var(--apagado);font-weight:400;margin:22px 2px 8px}
+#blocos{display:grid;gap:6px}
+#blocos button{display:flex;justify-content:space-between;gap:12px;text-align:left;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--borda);background:var(--grafite);font-size:16px}
+#blocos button span:last-child{color:var(--apagado);white-space:nowrap;font-variant-numeric:tabular-nums}
+#blocos button.atual{border-color:var(--texto);border-width:2px}
+details{margin-top:18px}
+summary{min-height:48px;display:flex;align-items:center;color:var(--apagado);cursor:pointer}
+.aj{display:grid;gap:10px}
+.aj .passo-v{margin-top:0}
+.aj .passo-v button{min-height:52px;font-size:22px}
+.aj .larga{width:100%;min-height:52px;border-radius:12px;border:1.5px solid var(--borda);background:var(--grafite);font-weight:700}
+textarea{width:100%;min-height:150px;background:#0b0b0c;color:var(--texto);border:1px solid var(--borda);border-radius:12px;font:15px/1.45 var(--fonte);padding:12px}
+.dica{color:var(--apagado);font-size:14px;margin:6px 2px}
+</style>
+</head>
+<body>
+
+<!-- ========== TELA (o que o David lê) ========== -->
+<div id="vTela" hidden>
+  <div id="arrasta"></div>
+  <main id="rolo" aria-label="Roteiro"></main>
+  <div id="acima"></div><div id="abaixo"></div>
+  <div class="traco" id="tracoE"></div><div class="traco" id="tracoD"></div>
+  <div id="offline" hidden>Sem conexão com os controles. O teclado continua funcionando.</div>
+  <section id="prep">
+    <div class="caixa">
+      <h1>Teleprompter do webinário</h1>
+      <p class="sub">Prepare a tela uma vez, antes de começar.</p>
+      <div class="passo"><span class="n">1</span><div><b>Abra como aplicativo</b><p id="instTxt">Assim a janela fica sem abas e sem barra de endereço.</p><button class="btn forte" id="instalar" hidden>Instalar o app Tela</button></div></div>
+      <div class="passo"><span class="n">2</span><div><b>Posicione a janela</b><p>Deixe a janela no topo do monitor, logo abaixo da webcam: larga o bastante para a coluna de texto e baixa, ocupando mais ou menos um terço da tela.</p></div></div>
+      <div class="passo"><span class="n">3</span><div><b>Abra o controle</b><p>No celular do David ou no computador do Arthur, aponte a câmera para o código ou abra o link.</p><code id="linkCtl"></code><br><span class="qr" id="qr"></span></div></div>
+      <div class="acoes"><button class="btn forte" id="pronto">Tela pronta</button><button class="btn" id="cheia">Tela cheia</button></div>
+      <p class="atalhos">Teclado: <kbd>Espaço</kbd> roda e pausa · <kbd>↑</kbd> <kbd>↓</kbd> voltam e avançam · <kbd>←</kbd> <kbd>→</kbd> mudam a velocidade · <kbd>+</kbd> <kbd>−</kbd> mudam a letra · <kbd>H</kbd> mostra este painel.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ========== CONTROLE (celular ou computador) ========== -->
+<div id="vCtl" class="ctl" hidden>
+  <div class="grade">
+    <div class="col-e">
+      <div class="topo"><span class="lig" id="lig"><i></i><span id="ligTxt">Conectando…</span></span><button class="btn" id="instalarC" hidden style="min-height:36px;padding:0 12px;font-size:14px">Instalar o app</button></div>
+      <div class="cartao" style="margin-top:8px">
+        <div class="relogio"><span id="crono">00:00</span><span id="ritmo" class="neutro">Cronômetro parado</span></div>
+        <div id="bloco"></div>
+        <div id="lendo"><div class="rot">Lendo agora</div><p id="atual">Abra a tela no computador do David.</p><p id="prox"></p></div>
+      </div>
+    </div>
+    <div class="col-d">
+      <button id="play" aria-live="polite"><span class="luz"></span><span id="playTxt">Rodar</span></button>
+      <div class="passo-v"><button data-c="speed" data-v="-0.5" aria-label="Mais devagar">−</button><div class="v">Velocidade<b id="vel">–</b></div><button data-c="speed" data-v="0.5" aria-label="Mais rápido">+</button></div>
+      <div class="fileira"><button data-c="nudge" data-v="-2">▲ Voltar</button><button data-c="nudge" data-v="2">Avançar ▼</button></div>
+      <h2>Pular para o bloco</h2>
+      <div id="blocos"></div>
+      <details>
+        <summary>Ajustes da tela</summary>
+        <div class="aj">
+          <div class="passo-v"><button data-c="font" data-v="-4" aria-label="Letra menor">−</button><div class="v">Tamanho da letra<b id="fsv">–</b></div><button data-c="font" data-v="4" aria-label="Letra maior">+</button></div>
+          <div class="passo-v"><button data-c="col" data-v="-2" aria-label="Coluna mais estreita">−</button><div class="v">Letras por linha<b id="colv">–</b></div><button data-c="col" data-v="2" aria-label="Coluna mais larga">+</button></div>
+          <div class="passo-v"><button data-c="faixa" data-v="-3" aria-label="Linha de leitura mais para cima">−</button><div class="v">Altura da linha de leitura<b id="faixav">–</b></div><button data-c="faixa" data-v="3" aria-label="Linha de leitura mais para baixo">+</button></div>
+          <button class="larga" data-c="zerar" data-confirma>Zerar o cronômetro</button>
+          <button class="larga" data-c="top" data-confirma>Voltar ao início do roteiro</button>
+          <h2 style="margin-top:12px">Trocar o roteiro</h2>
+          <p class="dica">Cole o roteiro em Markdown, no mesmo formato do arquivo. A tela troca na hora e guarda a versão nova.</p>
+          <textarea id="novo" name="roteiro" aria-label="Roteiro novo" autocomplete="off" spellcheck="false"></textarea>
+          <button class="larga" id="enviar">Enviar roteiro para a tela</button>
+          <button class="larga" id="padrao" data-confirma>Voltar ao roteiro original</button>
+        </div>
+      </details>
+      <p class="dica" style="margin-top:14px">No computador: espaço roda e pausa, ↑ ↓ voltam e avançam, ← → mudam a velocidade.</p>
+    </div>
+  </div>
+</div>
+
+<script>const ROTEIRO_PADRAO = "# Roteiro do webinário: Plano para Reforma Tributária\r\n\r\nSegunda, 21/12/2026, 18h, Zoom. Conduz: David Ribeiro, sócio da Save.\r\nEscrito em 10/12/2026 com a lente **erico-rocha** (Roma, prova, história, conteúdo, oferta, fechamento). Fatos de base: `02-mercado/reforma-2027-fatos-webinario.md`.\r\n\r\n**Tempo total:** 75 min de roteiro + até 15 min de perguntas.\r\n- Abertura: 0 a 3 min\r\n- Roma e prova: 3 a 8 min\r\n- História: 8 a 13 min\r\n- Conteúdo: 13 a 58 min\r\n- Convite: 58 a 73 min\r\n- Perguntas: 73 a 90 min\r\n\r\n**Como ler:** o texto em parágrafo é a fala do David, em primeira pessoa. Ele não precisa decorar: lê o bloco antes e fala do jeito dele. `[TELA]` é o que aparece no slide. `[SE ...]` é um trecho opcional: o roteiro funciona sem ele.\r\n\r\nAtualizado em 18/12/2026: CBS oficial, IPI com as exceções da EC 143 e perguntas reais da pesquisa dos inscritos no bloco 7.\r\n\r\n---\r\n\r\n## Antes do dia (checklist do Arthur)\r\n1. **Alíquota da CBS (resolvido em 18/12).** Referência de 10,5%, fixada pela Resolução do Senado nº 61/2026 (DOU de 11/12/2026). Em 2027 cobra-se 10,4% (0,1 ponto a menos). IPI vai a zero em 1º/01/2027, salvo produtos do Imposto Seletivo e da Zona Franca de Manaus (EC 143, DOU de 13/12/2026).\r\n2. **Crédito x destaque na nota (decidido em 18/12).** Não achamos fonte oficial que diga quando o crédito da CBS depende do imposto destacado na nota do fornecedor. O David **não afirma a regra**: fala em *conferir a nota de entrada* e cobrar o fornecedor. Se alguém perguntar, ele responde: \"essa regra ainda está sendo detalhada, por isso eu confiro a nota de entrada já em janeiro\".\r\n3. **Depoimento da Amanda (Hassmann): só com autorização dela.** Sem autorização até o ensaio de sábado (19/12), o bloco 6.4 fica com NPS 97, base de clientes e histórico da Save (é a versão que está nos slides). Se ela autorizar, entra um slide a mais com nome, empresa e o texto dela.\r\n4. **Caso real do David (pergunta ao Arthur).** Se o David tiver um caso de 2009 ou 2011 que ele acompanhou, entra no bloco 4 em 1 minuto. Sem caso, o bloco 4 fica como está: ele não inventa.\r\n5. **Agenda do Diagnóstico.** A IA marca direto na agenda do David. O CTA leva ao WhatsApp do Simulador.\r\n6. Sala aberta às 17h50 com slide de espera (\"Começamos às 18h. Enquanto isso, escreva no chat a cidade e o segmento da sua empresa\").\r\n7. Arthur no chat do Zoom o tempo todo: cola o link do Diagnóstico na hora certa e separa as perguntas.\r\n\r\n---\r\n\r\n## 0. Sala de espera (10 min antes)\r\n`[TELA] Começamos em instantes. Enquanto isso, escreva no chat a cidade e o segmento da sua empresa.`\r\n\r\nO Arthur cumprimenta pelo nome quem for chegando no chat. O David ainda não fala.\r\n\r\n## 1. Abertura (0 a 3 min)\r\n`[TELA] Plano para Reforma Tributária · David Ribeiro, sócio da Save`\r\n\r\nBoa noite. Eu sou o David Ribeiro, sócio da Save. Obrigado por separar essa hora numa segunda-feira à noite, agora no fim de ano, pouco antes de a CBS começar a valer em janeiro.\r\n\r\nAntes de começar, se você ainda não escreveu, coloca no chat de onde você fala e o que a sua empresa faz. Indústria de quê, distribuidora de quê. Eu vou usar isso nos exemplos.\r\n\r\nCombinado para hoje: é uma hora de conteúdo. No fim eu respondo as perguntas, começando pelas que vocês mandaram na inscrição.\r\n\r\n> Função: compromisso (ficar até o fim) e dado para personalizar os exemplos.\r\n\r\n## 2. Roma e prova lógica (3 a 5 min)\r\n`[TELA] O plano para a sua empresa lucrar mais em 2027, mesmo com a reforma tributária`\r\n\r\nO que eu quero que você leve daqui hoje é simples: o plano para a sua empresa lucrar mais em 2027, mesmo com a reforma tributária.\r\n\r\n`[TELA] Lucro = preço − custo. Em janeiro, a reforma mexe nos dois.`\r\n\r\nE dá para lucrar mais? Dá. Lucro é preço menos custo, e em janeiro a reforma mexe nos dois.\r\n\r\nNo custo, ela mexe pelo crédito. Quem está no Lucro Presumido paga PIS e Cofins hoje e não recupera nada do que compra. Com a CBS, o imposto que vem na compra de matéria-prima, frete, energia e embalagem volta como crédito. Quem está no Lucro Real passa a ter crédito em compras que hoje não dão. Isso baixa o custo real do produto. Quem não colocar o crédito na conta vai achar que o produto encareceu mais do que encareceu e vai subir o preço à toa.\r\n\r\nNo preço, ela mexe pela janela. Em janeiro todo mundo vai mexer na tabela, e o seu cliente já espera isso. É a hora de corrigir aquele produto que você vende barato há anos e nunca teve coragem de reajustar. Depois, cada reajuste vira negociação.\r\n\r\nSó que a conta não se faz uma vez. Ela muda toda vez que um custo muda. Na maioria das empresas, quem cuida disso é uma pessoa só, numa planilha que só ela entende. Se essa pessoa sai de férias, a tabela para.\r\n\r\nQuem vai lucrar em 2027 tem a conta num processo, feita do mesmo jeito todo mês, dentro de um sistema que atualiza o custo e o crédito sozinho. No fim eu te mostro como saber se a sua empresa está assim.\r\n\r\n> Função: promessa em uma frase; prova lógica (lucro = preço − custo, a reforma mexe nos dois); seeding de pessoas, processo e ferramenta, que amarra no ponto 5 do checklist. Cerca de 2 minutos.\r\n\r\n## 4. História (8 a 13 min)\r\n`[TELA] Foto do David · 34 anos de Save`\r\n\r\nEu estou na Save há 34 anos. A gente faz sistema de gestão para indústria e distribuidora. E eu já vi esse filme duas vezes.\r\n\r\nEm 2009 veio a nota fiscal eletrônica. Em 2011, o SPED. Nas duas vezes aconteceu a mesma coisa. Uma parte dos donos tratou como assunto do contador: \"ele resolve\". E resolveu a obrigação. A nota saiu, o arquivo foi entregue. Só que o sistema dessas empresas não foi preparado para o que a regra nova mudava na operação. Quem estava nessa situação passou os meses seguintes remendando em planilha, e acabou trocando de sistema às pressas, no meio do ano.\r\n\r\nA outra parte usou a virada para arrumar a casa. Revisou cadastro, revisou preço, colocou o sistema para fazer a conta sozinho. Essa parte não só passou pela mudança: saiu dela mais organizada que os concorrentes.\r\n\r\nNa Save isso aparece nos números: quase metade dos nossos clientes entrou de janeiro a abril. É quando a regra muda que o dono olha para o sistema que tem.\r\n\r\n`[SE O DAVID TIVER UM CASO REAL]` Se o David tiver um caso de 2009 ou 2011 de um cliente que ele acompanhou (sem nome, se preferir), entra aqui em 1 minuto: o que a empresa fazia, o que deu errado ou certo, o que mudou depois.\r\n\r\nPor isso eu fiz este encontro. Em 2027 a mudança é maior que as duas anteriores juntas, e começa daqui a onze dias. Eu quero que você esteja no segundo grupo.\r\n\r\n> Função: procedência (o David viu isso por dentro) e romper a crença \"o contador resolve\". O herói é o dono que arruma a casa, não a Save.\r\n\r\n## 5. Conteúdo: as 3 contas do lucro em 2027 (13 a 58 min)\r\n\r\n### 5.0. O jeito errado e o jeito certo (13 a 18 min)\r\n`[TELA] Jeito errado x jeito certo`\r\n\r\n| Jeito errado | Jeito certo |\r\n|---|---|\r\n| Entrar em janeiro com a tabela de preço de 2026 | Refazer preço e margem produto a produto sem PIS, Cofins e IPI, com a CBS |\r\n| Deixar o crédito \"com o contador\" | Saber quanto de crédito cada compra gera e conferir se ele entrou |\r\n| Não olhar a nota do fornecedor | Conferir a nota de entrada dos maiores fornecedores já em janeiro |\r\n| Descobrir o caixa no fim do mês | Acompanhar todo mês quando o imposto sai e quando o crédito volta |\r\n| Remendar tudo em planilha | Ter um sistema que faz essas contas sozinho |\r\n\r\nO jeito errado não é burrice, é o que todo mundo faz quando está ocupado. Você tem fábrica para tocar, cliente para atender, gente para pagar. Por isso o plano de hoje cabe em três contas. Não é para virar tributarista. É para saber o que pedir e o que conferir.\r\n\r\n### 5.1. Conta 1: preço e margem (18 a 32 min)\r\n`[TELA] Sua tabela de preço foi feita com PIS, Cofins e IPI dentro`\r\n\r\nPega a sua tabela de preço de hoje. Ela foi montada com PIS e Cofins dentro. Quem está no Lucro Real paga 9,25%. Quem está no Presumido, 3,65%. E quem fabrica tem o IPI por cima, que em janeiro vai a zero, menos para os produtos do Imposto Seletivo e da Zona Franca de Manaus.\r\n\r\nEm janeiro esses impostos saem e entra a CBS, de 10,4% em 2027, num modelo em que quase toda compra gera crédito. A conta muda de formato. Não dá para pegar o preço antigo, tirar um percentual e colocar outro. Você precisa refazer a conta de preço e margem, produto a produto.\r\n\r\n`[TELA] As 3 perguntas da conta de preço`\r\n1. Quanto do meu preço de hoje é PIS, Cofins e IPI?\r\n2. Quanto a CBS vai pesar sobre esse produto, já descontado o crédito do que eu compro para fazê-lo ou revendê-lo?\r\n3. Com esse novo custo, qual preço mantém a margem que eu quero?\r\n\r\nAqui estão os dois erros que mais custam:\r\n\r\n**Erro 1: manter o preço e \"ver como fica\".** Se a conta nova pesar mais naquele produto, você entrega margem sem perceber, nota por nota, e só vê no fechamento.\r\n\r\n**Erro 2: aumentar tudo \"por segurança\".** Se a conta nova pesar menos, você fica caro à toa, e o concorrente que fez a conta direitinho leva o seu cliente.\r\n\r\nOs dois erros têm a mesma causa: decidir preço sem fazer a conta. E a conta não é uma vez só. Toda vez que o custo do fornecedor muda, ela muda junto.\r\n\r\n`[TELA] Exercício para esta semana`\r\nEscolha os 10 produtos que mais faturam. Para cada um: preço de hoje, imposto embutido hoje, custo de compra, margem que você quer. Essa planilha de 10 linhas é o começo do seu plano.\r\n\r\n> **Regra:** se o David quiser mostrar um exemplo numérico na tela, usar números redondos e passar pelo contador da Save antes. A conta da CBS (base, cálculo por fora, crédito) não entra no slide sem essa conferência.\r\n\r\nPergunta para o chat: `[TELA]` \"Quantas tabelas de preço a sua empresa tem hoje? Escreve o número no chat.\"\r\n\r\n> Função: oportunidade. O dono entende que existe margem a ganhar ou a perder em cada produto. Objeção enfraquecida: \"isso é coisa do contador\" (o preço é decisão do dono, não do contador).\r\n\r\n### 5.2. Conta 2: o crédito da CBS (32 a 45 min)\r\n`[TELA] Com a CBS, quase toda compra passa a gerar crédito`\r\n\r\nEsta é a parte boa da reforma, e é a que mais vai escapar.\r\n\r\nAté hoje, no PIS e na Cofins, o crédito tem uma lista de restrições, e quem está no Presumido nem tem crédito. Com a CBS, o modelo é o crédito financeiro pleno: quase tudo o que a empresa compra para operar passa a gerar crédito. Fonte na tela: Receita Federal.\r\n\r\n`[TELA] Onde o crédito escapa`\r\n1. **Compra que ninguém olha.** Manutenção, frete, energia, embalagem, serviço. Se o sistema não lê a nota de entrada direito, o crédito não entra na conta.\r\n2. **Nota do fornecedor.** A pesquisa da Roit: 82% veem os fornecedores pouco ou nada preparados. Se a nota do seu fornecedor chega sem a CBS do jeito certo, você precisa saber disso em janeiro, não em junho. (O David não afirma a regra do destaque: ver item 2 do checklist.)\r\n3. **Cadastro errado.** Produto com classificação fiscal errada no cadastro gera cálculo errado na entrada e na saída. Em 2009 e 2011 foi o cadastro que derrubou muita empresa.\r\n\r\n`[TELA] Exercício para esta semana`\r\nPegue a lista dos 10 fornecedores de quem você mais compra. Pergunte a cada um: \"a sua nota de janeiro vai sair com a CBS destacada?\". Quem não souber responder é o seu risco de crédito em 2027.\r\n\r\nAqui tem a oportunidade amplificada. Para quem saiu do Presumido, ou para quem tinha muita compra sem crédito no PIS e na Cofins, o crédito pleno pode mudar a conta do produto para melhor. Mas só se você enxergar esse crédito. Crédito que o sistema não registra é dinheiro que fica na mesa.\r\n\r\n> Função: oportunidade amplificada (\"dá para ganhar margem mesmo com a reforma\"). Objeção enfraquecida: \"reforma só vai me custar mais\".\r\n\r\n### 5.3. Conta 3: o caixa (45 a 53 min)\r\n`[TELA] O caixa de 2027`\r\n\r\nA terceira conta é a que pega de surpresa. Lucro no papel não paga fornecedor. Caixa paga.\r\n\r\nEm 2027 muda quanto sai de imposto e muda como o crédito compensa. No começo, ninguém vai ter histórico disso. Se você ajustou preço e crédito mas não acompanha o caixa, pode ter lucro no papel e aperto no banco ao mesmo tempo.\r\n\r\nE vem mais coisa pela frente. O split payment, que é o banco separar o imposto na hora em que o cliente paga, já está em lei, mas não tem data oficial para começar. Não conte com ele em janeiro. Mas quando vier, o dinheiro do imposto nem passa pela sua conta. Quem já acompanha o caixa mês a mês vai sentir menos. A Roit perguntou: 78% não avaliaram, ou só por cima, o efeito disso no capital de giro.\r\n\r\n`[TELA] O que acompanhar todo mês a partir de janeiro`\r\n1. Imposto devido no mês (CBS das vendas).\r\n2. Crédito do mês (CBS das compras).\r\n3. Saldo: quanto saiu de fato.\r\n4. Margem por produto depois da CBS, comparada com o plano.\r\n\r\n> Função: urgência verdadeira (começa em 1º de janeiro) e preparar a ponte para o sistema.\r\n\r\n### 5.4. O checklist de 5 pontos (53 a 58 min)\r\n`[TELA] Plano 2027: 5 pontos para fazer antes de janeiro`\r\n1. Refazer preço e margem dos 10 produtos que mais faturam.\r\n2. Perguntar aos 10 maiores fornecedores se a nota de janeiro sai com CBS.\r\n3. Revisar o cadastro fiscal dos produtos.\r\n4. Montar o acompanhamento mensal: imposto, crédito, saldo, margem.\r\n5. Conferir se o seu sistema faz as contas 1 a 4 sozinho, ou se vai depender de planilha.\r\n\r\nO ponto 5 é o que decide se os outros quatro vão durar. Você pode fazer tudo isso numa planilha em dezembro. O problema é fevereiro, março, abril, quando o custo muda, o fornecedor muda, o produto novo entra, e a planilha fica para trás.\r\n\r\nE aqui vai uma pergunta honesta: o seu sistema de hoje faz isso? Não estou perguntando se ele emite a nota com CBS. A maioria já emite, os 88% mostram isso. Estou perguntando se ele recalcula o preço, mostra o crédito de cada compra e acompanha o caixa do mês sem você montar planilha.\r\n\r\nSe você não sabe a resposta, é normal. Quase ninguém sabe. E é por isso que existe o próximo passo.\r\n\r\n---\r\n\r\n## 6. Convite: o Diagnóstico com o David (58 a 73 min)\r\n\r\n### 6.1. Razão da oferta (58 a 60 min)\r\nO que eu mostrei hoje dá para começar sozinho, e eu quero que você comece. O exercício dos 10 produtos e dos 10 fornecedores você faz nesta semana.\r\n\r\nMas a pergunta do ponto 5 você não responde sozinho numa planilha. Para saber se o seu sistema aguenta 2027, alguém precisa olhar o seu sistema com você. É isso que eu vou fazer com algumas empresas em dezembro.\r\n\r\n### 6.2. O que é o Diagnóstico (60 a 65 min)\r\n`[TELA] Diagnóstico com o David · 1 hora · gratuito · por vídeo`\r\n\r\nÉ uma conversa de uma hora, por Google Meet, comigo.\r\n\r\n`[TELA] O que acontece na hora`\r\n1. **A sua operação.** Você me conta como a empresa vende, compra e fatura, e qual sistema usa hoje.\r\n2. **As 3 contas no seu sistema.** A gente olha juntos se o seu sistema de hoje faz a conta de preço e margem, registra o crédito das compras e mostra o caixa do mês.\r\n3. **O que falta.** Você sai sabendo o que o seu sistema já faz, o que não faz e o que precisa ser resolvido antes de janeiro.\r\n4. **Se fizer sentido,** eu mostro como o Save ERP faz essas contas. Se não fizer sentido, a conversa termina no item 3 e você sai com o seu mapa do mesmo jeito.\r\n\r\n`[TELA] Para quem é`\r\nIndústria ou distribuidora no Lucro Presumido ou no Lucro Real, a partir de R$ 1 milhão por ano. Pode ser o dono, o sócio ou quem cuida do financeiro com ele.\r\n\r\n### 6.3. Por que só 10 vagas (65 a 67 min)\r\n`[TELA] 10 horários em dezembro: 22, 23, 28, 29 e 30/12`\r\n\r\nSão 10 horários porque sou eu quem atende, e eu tenho dois horários por dia nesses cinco dias. Não é estratégia de marketing, é a minha agenda. Quem não couber em dezembro vai para a primeira quinzena de janeiro, mas aí a CBS já está valendo.\r\n\r\n### 6.4. O que reduz o risco (67 a 69 min)\r\nEu sei o que passa pela cabeça de quem já tem um sistema: \"trocar de ERP é um pesadelo\". Se a conversa chegar no Save ERP, a implantação tem garantia de 90 dias: se não estiver funcionando em 90 dias, você recebe 100% de volta.\r\n\r\nE o Diagnóstico em si não compromete nada. É uma hora. O pior que pode acontecer é você sair sabendo exatamente o que o seu sistema faz e o que não faz.\r\n\r\n`[TELA] NPS 97 · 33 empresas clientes · 34 anos de Save`\r\nSem autorização da Amanda, o David fala: \"São 33 empresas que usam o Save ERP hoje, e o NPS, que é a nota que o cliente dá para a gente recomendar ou não, está em 97.\"\r\n\r\n`[SE A AMANDA (HASSMANN) AUTORIZAR]` Antecipar: \"a Amanda tinha a mesma dúvida de quem já usa um sistema\". Apresentar: o depoimento. Aterrizar: \"o que isso significa para você é...\".\r\n\r\n### 6.5. CTA (69 a 71 min)\r\n`[TELA] Para marcar: toque no link do chat ou mande DIAGNÓSTICO no WhatsApp (11) 94641-5262`\r\n\r\nO Arthur está colando o link agora no chat. Toca nele, abre o WhatsApp, manda \"DIAGNÓSTICO\". A gente te responde na hora com dois horários livres da minha agenda. Você escolhe um e está marcado.\r\n\r\n**Link para o Arthur colar no chat:** `https://wa.me/5511946415262?text=DIAGN%C3%93STICO`\r\n\r\n### 6.6. Fechamento: três caminhos (71 a 73 min)\r\n`[TELA] Três caminhos para janeiro`\r\n\r\nVocê tem três caminhos a partir de hoje.\r\n\r\nO primeiro é deixar como está. Entrar em janeiro com a tabela de 2026, o crédito com o contador e o sistema de sempre, e ver o que aparece no fechamento de fevereiro. É uma escolha, e muita empresa vai fazer.\r\n\r\nO segundo é fazer sozinho. Pegar o checklist de hoje, montar as planilhas, cobrar os fornecedores e testar o seu sistema por conta própria. Dá para fazer. Leva tempo, e a planilha precisa ser refeita toda vez que alguma coisa muda.\r\n\r\nO terceiro é sentar uma hora comigo, olhar o seu sistema junto e sair com o mapa do que falta antes de janeiro.\r\n\r\nQualquer um dos três, eu fico feliz que você tenha vindo hoje. Se for o terceiro, o link está no chat. São 10 horários.\r\n\r\n---\r\n\r\n## 7. Perguntas (73 a 90 min)\r\n\r\n### 7.1. Primeiro, as perguntas que chegaram na pesquisa (73 a 80 min)\r\n`[TELA] O que vocês responderam na pesquisa: 13 de 25 disseram \"preço e margem\"`\r\n\r\nAntes de abrir o chat, eu separei as perguntas que vocês mandaram na pesquisa da inscrição. De 25 pessoas que responderam, 13 disseram que a maior preocupação é preço e margem. Então eu começo por elas.\r\n\r\nDados de 18/12/2026, do CRM. O David lê a pergunta do jeito que chegou, **sem dizer o nome** de quem mandou. As respostas abaixo são o ponto de partida: ele fala do jeito dele e não sai do que está no roteiro.\r\n\r\n`[TELA] Pergunta 1: \"Como calcular preço e não perder margem?\"` (juntou 3 perguntas parecidas: \"como precificar corretamente na reforma\", \"como calcular preço e não perder margem\" e \"como saber os custos que terei\")\r\nResposta: é a conta 1. As três perguntas da tela: quanto do preço de hoje é PIS, Cofins e IPI; quanto a CBS pesa nesse produto já descontado o crédito do que você compra; e qual preço mantém a margem que você quer. Começa pelos 10 produtos que mais faturam. E a conta não é uma vez só: mudou o custo do fornecedor, muda a conta.\r\n\r\n`[TELA] Pergunta 2: \"Somos atacadista, Lucro Real, e formamos preço em cima de custo + IPI + ST. E agora?\"`\r\nResposta: é exatamente o caso da distribuidora. Em janeiro, o IPI que vem na nota do seu fornecedor vai a zero para quase todos os produtos, então o seu custo de compra muda. O PIS e a Cofins de 9,25% saem, e entra a CBS de 10,4%, com crédito do que você compra. A ST é do ICMS, e o ICMS continua até 2029. Ou seja: a parte do ICMS na sua fórmula fica, a parte federal muda inteira. Refaz a fórmula com os 10 produtos que mais vendem antes de janeiro.\r\n\r\n`[TELA] Pergunta 3: \"Como reajusto sem assustar os clientes? Preciso mesmo reajustar?\"`\r\nResposta: não dá para saber sem fazer a conta, e é por isso que eu falei dos dois erros. Tem produto em que a conta nova vai pesar mais, e tem produto em que vai pesar menos. Quem sobe tudo \"por segurança\" fica caro à toa. Faz a conta produto a produto e reajusta só onde ela mandar. Para o cliente, a explicação é simples: mudou o imposto, refiz a conta.\r\n\r\n`[TELA] Pergunta 4: \"Como precificar usando o principal marketplace?\"`\r\nResposta: a conta é a mesma, com duas linhas a mais: a comissão e o frete do marketplace. A comissão é um serviço que você compra, então confere se a nota dele vem com a CBS, porque compra para operar entra no crédito. E o preço do marketplace precisa ser refeito junto com a sua tabela, não depois.\r\n\r\n`[TELA] Pergunta 5: \"Na prática, qual o efeito do IBS e da CBS x ICMS?\"` (junto com \"como funciona a nova tributação\")\r\nResposta: em 2027, a CBS entra cheia no lugar do PIS e da Cofins. O IBS, que vai substituir o ICMS e o ISS, fica em 0,1%, só de teste, em 2027 e 2028. O ICMS continua igual até 2029. De 2029 a 2032 o ICMS vai diminuindo e o IBS vai subindo, até 2033, quando o ICMS acaba. Para janeiro, o que muda no seu preço é a parte federal.\r\n\r\n`[TELA] Pergunta 6: \"Como deve funcionar o imposto em produtos de segmentos diferentes?\"`\r\nResposta: a CBS pode mudar conforme o produto, e quem diz qual regra vale é a classificação fiscal do produto no cadastro. Por isso o ponto 3 do checklist é revisar o cadastro: cadastro errado gera preço errado.\r\n\r\n**Fora do tema (o Arthur responde no privado, depois):** uma pergunta sobre contratar médicos como PJ em laboratório. É serviço de saúde, fora de indústria e distribuidora.\r\n\r\n### 7.2. Depois, o chat (80 a 90 min)\r\n- O Arthur lê as perguntas em ordem e junta as repetidas.\r\n- Pergunta sobre a empresa específica de alguém: o David responde em 1 frase e convida para o Diagnóstico.\r\n- Pergunta sobre multa, data de rejeição da nota ou split em janeiro: \"ainda não tem data oficial, e eu não vou chutar\". Sem citar valores.\r\n- A cada 5 perguntas, o Arthur repete o link no chat.\r\n- Encerramento (David): \"Obrigado. Não vai ter gravação. O link do Diagnóstico fica no chat e no grupo do WhatsApp até os 10 horários fecharem.\"\r\n\r\n---\r\n\r\n## Árvore de objeções (onde cada uma é enfraquecida)\r\n| Objeção (na voz do dono) | Onde é tratada |\r\n|---|---|\r\n| \"Meu contador cuida disso.\" | História (2009 e 2011) e Conta 1: o preço é decisão do dono |\r\n| \"Meu sistema já emite a nota com CBS.\" | Ponto 5 do checklist: emitir não é recalcular preço, crédito e caixa |\r\n| \"Trocar de ERP é um pesadelo, não tenho tempo em dezembro.\" | 6.2 (é uma hora, sem compromisso) e 6.4 (garantia de 90 dias) |\r\n| \"Isso é venda disfarçada.\" | 6.1 e 6.6: o conteúdo funciona sozinho, e o terceiro caminho é um entre três |\r\n| \"A reforma só vai me custar mais.\" | Conta 2: crédito pleno como oportunidade |\r\n| \"Ainda não tem regra definida, vou esperar.\" | Prova: a data de 1º/01 está em lei, e as contas de preço e crédito começam nela |\r\n| \"Sou pequeno demais para isso.\" | 6.2: corte de faturamento dito na tela |\r\n\r\n## Métricas da noite (para o debriefing)\r\n- Presentes ao vivo (pico e às 18h45).\r\n- Quem ficou até o convite (minuto 58).\r\n- Cliques no link do chat e mensagens \"DIAGNÓSTICO\" no WhatsApp.\r\n- Diagnósticos marcados até 23/12.\r\n";</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const SB_URL = "https://roslccmrufneqkdtqaji.supabase.co", SB_KEY = "sb_publishable_Pa54yW4mdHBYY5yvzjBzcA_iG73d6up";
+const SALA = (new URLSearchParams(location.search).get("sala") || "save-3ae2345f").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+const MODO = document.documentElement.dataset.modo;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inline = s => esc(s).replace(/`/g, "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1$2");
+const guarda = {
+  get(k, d) { try { const v = localStorage.getItem("tp2:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tp2:" + k, JSON.stringify(v)); } catch {} }
+};
+const mmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
+
+/* Lê o roteiro em Markdown e devolve só o que o David fala, mais as marcas (invisíveis) de cada bloco. */
+function ler(md) {
+  const L = md.replace(/\r/g, "").split("\n"), out = [];
+  let on = !L.some(l => /^##\s+1\./.test(l));
+  for (const bruta of L) {
+    const l = bruta.trim();
+    if (!on) { if (/^##\s+1\./.test(l)) on = true; else continue; }
+    if (/^##\s+(Árvore|Métricas)/i.test(l)) break;
+    if (!l || l === "---" || l.startsWith(">") || l.startsWith("|")) continue;
+    let m;
+    if ((m = l.match(/^#{1,3}\s+(.*)$/))) {
+      const t = m[1].replace(/\*\*/g, ""), tm = t.match(/\((\d+)\s*a\s*(\d+)\s*min\)/);
+      out.push({ t: "sec", nome: t.replace(/\s*\([^)]*\)\s*$/, ""), ini: tm ? +tm[1] : null, fim: tm ? +tm[2] : null });
+      continue;
+    }
+    if (l.includes("[TELA]")) {
+      const [antes, depois] = l.replace(/`/g, "").split("[TELA]").map(x => x.trim());
+      const p = depois.match(/^Pergunta \d+:\s*(".*?")/);
+      if (p) out.push({ t: "p", html: inline(p[1]) });
+      else if (antes && /:$/.test(antes)) out.push({ t: "p", html: inline(depois) });
+      continue;
+    }
+    if (/^`?\[SE /.test(l) || /^\*\*(Link|Fora do tema|Regra)/.test(l) || /^(O Arthur|Dados de)/.test(l)) continue;
+    if ((m = l.match(/^Sem autorização.*?fala:\s*(.*)$/))) { out.push({ t: "p", html: inline(m[1]) }); continue; }
+    if (/^-\s/.test(l)) { if ((m = l.match(/\(David\):\s*(.*)$/))) out.push({ t: "p", html: inline(m[1]) }); continue; }
+    out.push({ t: "p", html: inline(l.replace(/^Resposta:\s*/, "")) });
+  }
+  return out;
+}
+
+/* ---------- conexão em tempo real (Supabase Realtime) ---------- */
+let canal = null, conectado = false;
+const ouve = {};
+function envia(ev, payload) { if (canal && conectado) canal.send({ type: "broadcast", event: ev, payload }); }
+function conecta(papel, aoPresenca) {
+  if (!window.supabase) { setTimeout(() => conecta(papel, aoPresenca), 1000); return; }
+  const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  canal = sb.channel("tp-" + SALA, { config: { broadcast: { self: false }, presence: { key: papel + "-" + Math.random().toString(36).slice(2, 8) } } });
+  ["cmd", "estado", "roteiro", "ping"].forEach(ev => canal.on("broadcast", { event: ev }, m => ouve[ev] && ouve[ev](m.payload || {})));
+  canal.on("presence", { event: "sync" }, () => {
+    const k = Object.keys(canal.presenceState());
+    aoPresenca && aoPresenca({ telas: k.filter(x => x.startsWith("tela")).length, controles: k.filter(x => x.startsWith("controle")).length });
+  });
+  canal.subscribe(async s => {
+    conectado = s === "SUBSCRIBED";
+    if (conectado) { await canal.track({ papel }); ouve._ok && ouve._ok(); }
+    ouve._status && ouve._status(conectado);
+  });
+}
+
+/* ---------- instalação como app ---------- */
+let pedidoInstalar = null;
+const instalado = () => matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: fullscreen)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedidoInstalar = e; ouve._instalavel && ouve._instalavel(); });
+async function instalar() { if (!pedidoInstalar) return; pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; ouve._instalavel && ouve._instalavel(); }
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+/* ======================= TELA ======================= */
+function tela() {
+  $("vTela").hidden = false;
+  document.body.className = "tela";
+  const S = { rodando: false, vel: guarda.get("vel", 5), fs: guarda.get("fs", 56), col: guarda.get("col", 28), faixa: guarda.get("faixa", 28), inicio: guarda.get("inicio", null) };
+  let md = guarda.get("roteiro", null) || ROTEIRO_PADRAO, blocos = [], secs = [], paras = [];
+
+  function monta() {
+    blocos = ler(md);
+    let si = -1;
+    $("rolo").innerHTML = blocos.map(b => b.t === "sec" ? `<div class="bloco" data-s="${++si}"></div>` : `<p data-s="${si}">${b.html}</p>`).join("") + `<p class="fim">Fim do roteiro.</p>`;
+    secs = [...document.querySelectorAll("#rolo .bloco")];
+    paras = [...document.querySelectorAll("#rolo p:not(.fim)")];
+  }
+  function aplica() {
+    const st = document.body.style;
+    st.setProperty("--fs", S.fs + "px"); st.setProperty("--col", S.col); st.setProperty("--faixa", S.faixa + "vh");
+    ["vel", "fs", "col", "faixa", "inicio"].forEach(k => guarda.set(k, S[k]));
+    document.body.classList.toggle("rodando", S.rodando);
+  }
+  const yFaixa = () => innerHeight * S.faixa / 100 + S.fs * 0.75;
+  function paraAtual() {
+    const y = yFaixa();
+    let a = 0;
+    for (let i = 0; i < paras.length; i++) { if (paras[i].getBoundingClientRect().top <= y) a = i; else break; }
+    return a;
+  }
+  function estado() {
+    const i = paraAtual(), p = paras[i], s = p ? +p.dataset.s : 0;
+    const lista = blocos.filter(b => b.t === "sec");
+    const max = document.documentElement.scrollHeight - innerHeight * 2;
+    return {
+      rodando: S.rodando, vel: S.vel, fs: S.fs, col: S.col, faixa: S.faixa,
+      seg: S.inicio ? (Date.now() - S.inicio) / 1000 : null,
+      sec: s, secs: lista.map(b => [b.nome, b.ini, b.fim]),
+      atual: p ? p.textContent.slice(0, 600) : "", prox: paras[i + 1] ? paras[i + 1].textContent.slice(0, 180) : "",
+      pct: max > 0 ? Math.min(1, scrollY / max) : 0
+    };
+  }
+  let ultimo = 0;
+  const publica = () => { ultimo = performance.now(); envia("estado", estado()); };
+
+  const linha = () => S.fs * 1.5;
+  let acc = 0;
+  const vai = y => { scrollTo(0, y); acc = scrollY; };
+  const acoes = {
+    play() { S.rodando = true; if (!S.inicio) S.inicio = Date.now(); $("prep").hidden = true; aplica(); },
+    pause() { S.rodando = false; aplica(); },
+    toggle() { S.rodando ? acoes.pause() : acoes.play(); },
+    speed(v) { S.vel = Math.min(20, Math.max(0.5, Math.round((S.vel + v) * 2) / 2)); aplica(); },
+    font(v) { const p = paras[paraAtual()], a = p ? p.getBoundingClientRect().top : 0; S.fs = Math.min(120, Math.max(24, S.fs + v)); aplica(); if (p) vai(scrollY + p.getBoundingClientRect().top - a); },
+    col(v) { const p = paras[paraAtual()], a = p ? p.getBoundingClientRect().top : 0; S.col = Math.min(60, Math.max(14, S.col + v)); aplica(); if (p) vai(scrollY + p.getBoundingClientRect().top - a); },
+    faixa(v) { S.faixa = Math.min(60, Math.max(8, S.faixa + v)); aplica(); },
+    nudge(v) { vai(scrollY + v * linha()); },
+    jump(i) { const el = secs[i]; if (el) vai(scrollY + el.getBoundingClientRect().bottom - innerHeight * S.faixa / 100); },
+    top() { S.rodando = false; vai(0); aplica(); },
+    zerar() { S.inicio = null; aplica(); }
+  };
+  ouve.cmd = c => { if (acoes[c.op]) { acoes[c.op](Number(c.v) || 0); publica(); } };
+  ouve.ping = publica;
+  ouve.roteiro = r => {
+    if (typeof r.md !== "string" || r.md.length > 400000) return;
+    md = r.padrao ? ROTEIRO_PADRAO : r.md;
+    guarda.set("roteiro", r.padrao ? null : md);
+    S.rodando = false; monta(); vai(0); aplica(); publica();
+  };
+  ouve._ok = publica;
+  ouve._status = ok => { $("offline").hidden = ok; };
+
+  let t0 = performance.now();
+  function quadro(t) {
+    const dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
+    if (S.rodando) {
+      if (Math.abs(acc - scrollY) > 2) acc = scrollY;
+      acc += S.vel * S.fs * 0.1 * dt;
+      scrollTo(0, acc);
+      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) { S.rodando = false; aplica(); }
+    }
+    if (t - ultimo > (S.rodando ? 600 : 2000)) publica();
+    requestAnimationFrame(quadro);
+  }
+
+  addEventListener("keydown", e => {
+    const mapa = { " ": ["toggle"], ArrowUp: ["nudge", -2], ArrowDown: ["nudge", 2], PageUp: ["nudge", -3], PageDown: ["nudge", 3],
+      ArrowLeft: ["speed", -0.5], ArrowRight: ["speed", 0.5], "+": ["font", 4], "=": ["font", 4], "-": ["font", -4] };
+    const a = mapa[e.key];
+    if (a && $("prep").hidden) { e.preventDefault(); acoes[a[0]](a[1] || 0); publica(); return; }
+    if (e.key === "h" || e.key === "H") $("prep").hidden = !$("prep").hidden;
+    if (e.key === "Escape") $("prep").hidden = true;
+    if (e.key === "f" || e.key === "F") cheia();
+  });
+  addEventListener("wheel", () => { acc = scrollY; }, { passive: true });
+  function cheia() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  $("pronto").onclick = () => { $("prep").hidden = true; };
+  $("cheia").onclick = () => { cheia(); $("prep").hidden = true; };
+  $("instalar").onclick = instalar;
+  ouve._instalavel = () => {
+    $("instalar").hidden = !pedidoInstalar;
+    $("instTxt").textContent = instalado() ? "Pronto: esta janela já é o app." :
+      pedidoInstalar ? "Assim a janela fica sem abas e sem barra de endereço." :
+      "No Chrome ou no Edge, clique no ícone de instalar no fim da barra de endereço (um monitor com uma seta).";
+  };
+  ouve._instalavel();
+  setInterval(() => guarda.set("pos", scrollY), 3000);
+
+  const link = new URL("controle.html", location.href).href;
+  $("linkCtl").textContent = link;
+  try { new QRCode($("qr"), { text: link, width: 150, height: 150 }); } catch { $("qr").hidden = true; }
+
+  aplica(); monta();
+  vai(guarda.get("pos", 0));
+  if (instalado()) $("prep").hidden = guarda.get("visto", false);
+  guarda.set("visto", true);
+  requestAnimationFrame(quadro);
+  conecta("tela");
+}
+
+/* ======================= CONTROLE ======================= */
+function controle() {
+  $("vCtl").hidden = false;
+  let E = null, recebido = 0, pres = { telas: 0, controles: 0 }, chave = "";
+  const cmd = (op, v) => envia("cmd", { op, v });
+
+  function status() {
+    const viva = E && performance.now() - recebido < 5000;
+    $("lig").className = "lig " + (viva ? "ok" : conectado ? "mal" : "");
+    $("ligTxt").textContent = !conectado ? "Sem internet, reconectando…" : viva ? (pres.controles > 1 ? `Tela conectada · ${pres.controles} controles` : "Tela conectada") : "Tela desligada: abra a Tela no computador do David";
+  }
+  function ritmo() {
+    if (!E) return;
+    const seg = E.seg == null ? null : E.seg + (E.rodando || E.seg != null ? (performance.now() - recebido) / 1000 : 0);
+    $("crono").textContent = seg == null ? "00:00" : mmss(seg);
+    const b = (E.secs || [])[E.sec], r = $("ritmo");
+    if (seg == null) { r.className = "neutro"; r.textContent = "Começa no primeiro Rodar"; return; }
+    if (!b || b[1] == null) { r.className = "neutro"; r.textContent = "Sem tempo previsto"; return; }
+    const min = seg / 60, ini = b[1], fim = b[2];
+    if (min < ini) { const d = Math.round(ini - min); r.className = "adiantado"; r.textContent = d < 1 ? "No tempo" : `Adiantado ${d} min`; if (d < 1) r.className = "certo"; }
+    else if (min > fim) { const d = Math.max(1, Math.round(min - fim)); r.className = d >= 3 ? "muito" : "atrasado"; r.textContent = `Atrasado ${d} min`; }
+    else { r.className = "certo"; r.textContent = "No tempo"; }
+  }
+  function desenha() {
+    if (!E) return;
+    $("vCtl").classList.toggle("rodando", E.rodando);
+    $("playTxt").textContent = E.rodando ? "Pausar" : "Rodar";
+    $("vel").textContent = E.vel.toFixed(1).replace(".", ",");
+    $("fsv").textContent = E.fs + " px"; $("colv").textContent = E.col; $("faixav").textContent = E.faixa + "%";
+    const b = (E.secs || [])[E.sec];
+    $("bloco").innerHTML = b ? `<b>${esc(b[0])}</b>${b[1] != null ? ` · previsto de ${b[1]} a ${b[2]} min` : ""}` : "";
+    $("atual").textContent = E.atual || "";
+    $("prox").textContent = E.prox ? "Depois: " + E.prox + (E.prox.length >= 180 ? "…" : "") : "";
+    const k = (E.secs || []).map(x => x.join()).join("|");
+    if (k !== chave) {
+      chave = k;
+      $("blocos").innerHTML = (E.secs || []).map((x, i) => `<button data-i="${i}"><span>${esc(x[0])}</span><span>${x[1] != null ? x[1] + "–" + x[2] + " min" : ""}</span></button>`).join("");
+    }
+    [...$("blocos").children].forEach((el, i) => el.classList.toggle("atual", i === E.sec));
+    ritmo();
+  }
+  ouve.estado = s => { E = s; recebido = performance.now(); desenha(); status(); };
+  ouve._ok = () => { envia("ping", {}); status(); };
+  ouve._status = status;
+  setInterval(() => { status(); ritmo(); }, 500);
+
+  $("play").onclick = () => cmd(E && E.rodando ? "pause" : "play");
+  // Ações que apagam algo pedem um segundo toque em até 3 segundos.
+  const confirma = (b, fazer) => () => {
+    if (!("confirma" in b.dataset) || b.classList.contains("confirma")) { b.classList.remove("confirma"); if (b._txt) b.textContent = b._txt; return fazer(); }
+    b._txt = b.textContent; b.classList.add("confirma"); b.textContent = "Toque de novo para confirmar";
+    setTimeout(() => { b.classList.remove("confirma"); b.textContent = b._txt; }, 3000);
+  };
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = confirma(b, () => cmd(b.dataset.c, b.dataset.v)));
+  $("blocos").onclick = e => { const b = e.target.closest("button"); if (b) cmd("jump", b.dataset.i); };
+  $("enviar").onclick = () => {
+    const md = $("novo").value.trim();
+    if (!md) { $("novo").focus(); return; }
+    envia("roteiro", { md }); $("enviar").textContent = "Roteiro enviado";
+    setTimeout(() => $("enviar").textContent = "Enviar roteiro para a tela", 2500);
+  };
+  $("padrao").onclick = confirma($("padrao"), () => envia("roteiro", { md: "", padrao: true }));
+  $("instalarC").onclick = instalar;
+  ouve._instalavel = () => { $("instalarC").hidden = !pedidoInstalar || instalado(); };
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "TEXTAREA") return;
+    const mapa = { " ": () => $("play").click(), ArrowUp: () => cmd("nudge", -2), ArrowDown: () => cmd("nudge", 2),
+      PageUp: () => cmd("nudge", -3), PageDown: () => cmd("nudge", 3), ArrowLeft: () => cmd("speed", -0.5), ArrowRight: () => cmd("speed", 0.5) };
+    if (mapa[e.key]) { e.preventDefault(); mapa[e.key](); }
+  });
+  conecta("controle", p => { pres = p; status(); });
+}
+
+MODO === "controle" ? controle() : tela();
+}
+</script>
+</body>
+</html>

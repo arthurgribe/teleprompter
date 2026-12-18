@@ -1,145 +1,179 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-modo="tela">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Teleprompter</title>
+<meta name="theme-color" content="#000000">
+<title>Teleprompter · Tela</title>
+<link rel="manifest" href="tela.webmanifest">
+<link rel="icon" href="icones/tela-192.png">
+<link rel="apple-touch-icon" href="icones/tela-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--dim:#8a8a8a;--line:#2a2a2a;--acc:#ffd23f;--ok:#3ddc84;--bad:#ff5a4f}
+:root{
+  color-scheme:dark;
+  --preto:#000;
+  --texto:#ededed;
+  --apagado:#8c8c8c;
+  --grafite:#1a1b1e;
+  --borda:#2e3035;
+  --noar:#e5322d;     /* luz de "no ar" da câmera */
+  --certo:#34c27a;
+  --adiantado:#5aa9ff;
+  --atrasado:#f5a524;
+  --fonte:"Atkinson Hyperlegible",system-ui,"Segoe UI",Roboto,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button{font:inherit;color:inherit;background:#1b1b1b;border:1px solid #333;border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation}
-button:active{background:#2a2a2a}
-button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.hide{display:none!important}
+html,body{margin:0;background:var(--preto);color:var(--texto);font-family:var(--fonte);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--adiantado);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* ===== TELA ===== */
-html:has(body.tela){scrollbar-width:none}
-html:has(body.tela)::-webkit-scrollbar{display:none}
-#rolo{margin:0 auto;padding:var(--linha) 0 100vh;font-size:var(--fs);line-height:1.38;font-weight:500;letter-spacing:.005em}
-#rolo p{margin:0 0 .55em}
-#rolo b{color:#fff;font-weight:700}
-#rolo .sec{font-size:.42em;line-height:1.3;color:var(--acc);font-weight:600;margin:1.6em 0 .7em;padding-top:.6em;border-top:1px solid var(--line)}
-#rolo .cue{font-size:.4em;line-height:1.35;color:#7fb4ff;margin:.2em 0 .8em}
-#rolo .cue::before{content:"Slide · "}
-#rolo .opt{color:var(--dim);font-style:italic;font-size:.8em}
-#rolo .note{font-size:.4em;line-height:1.35;color:var(--dim);margin:0 0 .9em}
-#rolo .li{padding-left:1.1em;text-indent:-1.1em}
-#rolo .fim{color:var(--dim);font-size:.5em;margin-top:2em}
-#sombra{position:fixed;left:0;right:0;top:0;height:var(--linha);background:linear-gradient(#000 10%,rgba(0,0,0,.55));pointer-events:none}
-#seta{position:fixed;left:8px;top:calc(var(--linha) + .15em);font-size:28px;color:var(--acc);pointer-events:none;line-height:1}
-#luz{position:fixed;right:10px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--bad);opacity:.7}
-#luz.on{background:var(--ok);opacity:.35}
-#painel{position:fixed;inset:0;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:24px;overflow:auto}
-#painel .caixa{max-width:640px;font-size:16px;line-height:1.5}
-#painel h1{font-size:28px;margin:0 0 8px}
-#painel .qr{background:#fff;padding:10px;display:inline-block;border-radius:8px;margin:12px 0}
-#painel code{color:var(--acc);word-break:break-all}
-#painel table{border-collapse:collapse;margin:8px 0 16px}
-#painel td{padding:3px 12px 3px 0;color:#ccc}
-#painel td:first-child{color:#fff;white-space:nowrap}
+/* =================== TELA =================== */
+html[data-modo=tela]{scrollbar-width:none}
+html[data-modo=tela]::-webkit-scrollbar{display:none}
+.tela{--fs:56px;--col:28;--faixa:28vh}
+#arrasta{position:fixed;top:env(titlebar-area-y,0);left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,28px);-webkit-app-region:drag;app-region:drag;z-index:5}
+#rolo{width:min(calc(var(--col) * 1ch), 94vw);margin:0 auto;padding:var(--faixa) 0 100vh;font-size:var(--fs);line-height:1.5;font-weight:400;letter-spacing:.01em;hyphens:none;overflow-wrap:break-word}
+#rolo p{margin:0 0 .8em}
+#rolo b{font-weight:700}
+#rolo .bloco{height:1.2em}
+#rolo .fim{color:var(--apagado);font-size:.45em}
+/* o que já foi lido some; o que vem mais abaixo fica um pouco mais fraco */
+#acima{position:fixed;left:0;right:0;top:0;height:var(--faixa);background:linear-gradient(rgba(0,0,0,.94) 55%,rgba(0,0,0,.7));pointer-events:none}
+#abaixo{position:fixed;left:0;right:0;bottom:0;height:calc(100vh - var(--faixa) - var(--fs) * 3.2);background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55));pointer-events:none}
+/* a faixa de leitura: dois traços nas bordas da coluna; ficam vermelhos quando o texto está rodando */
+.traco{position:fixed;font-size:var(--fs);top:calc(var(--faixa) + .2em);width:.16em;height:1.1em;border-radius:3px;background:#3a3a3a;pointer-events:none;transition:background .25s}
+#tracoE{left:max(4px,calc(50% - min(calc(var(--col) * 1ch), 94vw) / 2 - .5em))}
+#tracoD{right:max(4px,calc(50% - min(calc(var(--col) * 1ch), 94vw) / 2 - .5em))}
+.tela.rodando .traco{background:var(--noar)}
+#offline{position:fixed;right:12px;bottom:12px;font-size:14px;color:var(--atrasado);background:#000;padding:4px 8px;border-radius:6px}
 
-/* ===== CONTROLE ===== */
-body.controle{font-size:16px}
-#ctl{max-width:560px;margin:0 auto;padding:12px 14px 40px}
-#ctl header{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--dim);font-size:14px;margin-bottom:10px}
-#estado{display:flex;align-items:center;gap:8px}
-#estado i{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block}
-#estado.on i{background:var(--ok)}
-#agora{font-size:15px;color:var(--ink);margin:2px 0 12px;min-height:22px}
-#agora small{color:var(--dim)}
-#barra{height:4px;background:#222;border-radius:2px;margin-bottom:14px}
-#barra div{height:100%;background:var(--acc);border-radius:2px;width:0}
-#play{width:100%;min-height:120px;font-size:30px;font-weight:700;background:var(--acc);color:#000;border:0;border-radius:18px}
-#play.rodando{background:#262626;color:var(--ink)}
-.linha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
-.linha button{min-height:72px;font-size:18px}
-.val{display:grid;place-items:center;border:1px solid #333;border-radius:12px;font-size:14px;color:var(--dim);text-align:center;line-height:1.2}
-.val b{display:block;color:var(--ink);font-size:22px}
-h2{font-size:14px;color:var(--dim);font-weight:500;margin:24px 0 8px}
-#secs{display:grid;gap:6px}
-#secs button{text-align:left;min-height:44px;font-size:15px;padding:8px 12px}
-#secs button.atual{border-color:var(--acc);color:var(--acc)}
-details{margin-top:24px}
-summary{color:var(--dim);cursor:pointer;min-height:44px;display:flex;align-items:center}
-textarea{width:100%;min-height:160px;background:#111;color:var(--ink);border:1px solid #333;border-radius:10px;font:14px/1.4 ui-monospace,Consolas,monospace;padding:10px}
-.dica{color:var(--dim);font-size:13px;margin:8px 0}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* painel de preparo da tela (some ao começar) */
+#prep{position:fixed;inset:0;background:rgba(0,0,0,.94);overflow:auto;display:grid;place-items:center;padding:32px 20px;font-size:17px;line-height:1.5;z-index:10}
+#prep .caixa{width:min(620px,100%)}
+#prep h1{font-size:30px;line-height:1.15;margin:0 0 6px}
+#prep .sub{color:var(--apagado);margin:0 0 22px}
+#prep .passo{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 18px}
+#prep .n{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--borda);display:grid;place-items:center;font-weight:700;font-size:15px}
+#prep .passo p{margin:3px 0 0}
+#prep .qr{display:inline-block;background:#fff;padding:8px;border-radius:8px;margin-top:8px}
+#prep code{color:var(--texto);font-family:var(--fonte);font-weight:700;word-break:break-all}
+#prep .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:1.5px solid var(--borda);background:var(--grafite);font-weight:700}
+.btn.forte{background:var(--texto);color:#000;border-color:var(--texto)}
+#prep .atalhos{color:var(--apagado);font-size:14px;margin-top:22px}
+#prep .atalhos kbd{font-family:var(--fonte);border:1px solid var(--borda);border-radius:5px;padding:0 6px;color:var(--texto)}
+
+/* =================== CONTROLE =================== */
+.ctl{background:#0f1012;min-height:100vh;padding:max(12px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));font-size:16px;line-height:1.45}
+.grade{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+@media (min-width:900px){.grade{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.col-d{position:sticky;top:12px}}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--apagado);font-size:14px;min-height:28px}
+.lig{display:flex;align-items:center;gap:8px}
+.lig i{width:10px;height:10px;border-radius:50%;background:var(--atrasado)}
+.lig.ok i{background:var(--certo)}
+.lig.mal i{background:var(--noar)}
+.cartao{background:var(--grafite);border:1px solid var(--borda);border-radius:16px;padding:16px}
+.relogio{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#crono{font-size:52px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#ritmo{font-weight:700;font-size:17px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor}
+#ritmo.certo{color:var(--certo)}#ritmo.adiantado{color:var(--adiantado)}#ritmo.atrasado{color:var(--atrasado)}#ritmo.muito{color:var(--noar)}#ritmo.neutro{color:var(--apagado)}
+#bloco{margin-top:10px;color:var(--apagado)}
+#bloco b{color:var(--texto)}
+#lendo{margin-top:14px;border-left:4px solid var(--borda);padding:2px 0 2px 14px;transition:border-color .25s}
+.ctl.rodando #lendo{border-left-color:var(--noar)}
+#lendo .rot{font-size:13px;color:var(--apagado);margin-bottom:4px}
+#atual{font-size:21px;line-height:1.45;margin:0;max-height:9.5em;overflow:hidden}
+#prox{font-size:16px;color:var(--apagado);margin:10px 0 0}
+#play{width:100%;min-height:112px;border-radius:18px;border:0;background:var(--texto);color:#000;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:14px}
+#play .luz{width:16px;height:16px;border-radius:50%;background:#000}
+.ctl.rodando #play{background:transparent;color:var(--texto);border:2px solid var(--noar)}
+.ctl.rodando #play .luz{background:var(--noar);box-shadow:0 0 0 6px rgba(229,50,45,.2)}
+.fileira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.fileira button,.passo-v button{min-height:64px;border-radius:14px;border:1.5px solid var(--borda);background:var(--grafite);font-size:18px;font-weight:700}
+.fileira button:active,.passo-v button:active,#blocos button:active{background:#26282d}
+@media (hover:hover){.fileira button:hover,.passo-v button:hover,#blocos button:hover,.aj .larga:hover,.btn:hover{border-color:#5a5d64}#play:hover{filter:brightness(1.08)}}
+.aj .larga.confirma{border-color:var(--atrasado);color:var(--atrasado)}
+.passo-v{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;margin-top:10px}
+.passo-v button{font-size:28px;line-height:1}
+.passo-v .v{text-align:center;color:var(--apagado);font-size:14px}
+.passo-v .v b{display:block;color:var(--texto);font-size:24px;font-variant-numeric:tabular-nums}
+h2{font-size:15px;color:var(--apagado);font-weight:400;margin:22px 2px 8px}
+#blocos{display:grid;gap:6px}
+#blocos button{display:flex;justify-content:space-between;gap:12px;text-align:left;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--borda);background:var(--grafite);font-size:16px}
+#blocos button span:last-child{color:var(--apagado);white-space:nowrap;font-variant-numeric:tabular-nums}
+#blocos button.atual{border-color:var(--texto);border-width:2px}
+details{margin-top:18px}
+summary{min-height:48px;display:flex;align-items:center;color:var(--apagado);cursor:pointer}
+.aj{display:grid;gap:10px}
+.aj .passo-v{margin-top:0}
+.aj .passo-v button{min-height:52px;font-size:22px}
+.aj .larga{width:100%;min-height:52px;border-radius:12px;border:1.5px solid var(--borda);background:var(--grafite);font-weight:700}
+textarea{width:100%;min-height:150px;background:#0b0b0c;color:var(--texto);border:1px solid var(--borda);border-radius:12px;font:15px/1.45 var(--fonte);padding:12px}
+.dica{color:var(--apagado);font-size:14px;margin:6px 2px}
 </style>
 </head>
 <body>
 
-<!-- TELA (o que o David lê) -->
-<div id="vTela" class="hide">
-  <div id="rolo"></div>
-  <div id="sombra"></div>
-  <div id="seta">▶</div>
-  <div id="luz" title="Conexão com os controles"></div>
-  <div id="painel">
+<!-- ========== TELA (o que o David lê) ========== -->
+<div id="vTela" hidden>
+  <div id="arrasta"></div>
+  <main id="rolo" aria-label="Roteiro"></main>
+  <div id="acima"></div><div id="abaixo"></div>
+  <div class="traco" id="tracoE"></div><div class="traco" id="tracoD"></div>
+  <div id="offline" hidden>Sem conexão com os controles. O teclado continua funcionando.</div>
+  <section id="prep">
     <div class="caixa">
-      <h1>Tela do teleprompter</h1>
-      <p>Deixe esta janela no topo do monitor, logo abaixo da webcam. Uma janela estreita e baixa funciona melhor: o olho fica perto da câmera.</p>
-      <p>Controle remoto (celular do David ou computador do Arthur):<br><code id="linkCtl"></code></p>
-      <div class="qr" id="qr"></div>
-      <table>
-        <tr><td>Espaço</td><td>rodar / pausar</td></tr>
-        <tr><td>↑ ↓ ou Page Up / Down</td><td>voltar / avançar um pouco</td></tr>
-        <tr><td>← →</td><td>mais devagar / mais rápido</td></tr>
-        <tr><td>+ −</td><td>letra maior / menor</td></tr>
-        <tr><td>[ ]</td><td>coluna mais estreita / mais larga</td></tr>
-        <tr><td>F</td><td>tela cheia</td></tr>
-        <tr><td>H</td><td>mostrar / esconder esta ajuda</td></tr>
-      </table>
-      <button id="fechar">Começar</button>
+      <h1>Teleprompter do webinário</h1>
+      <p class="sub">Prepare a tela uma vez, antes de começar.</p>
+      <div class="passo"><span class="n">1</span><div><b>Abra como aplicativo</b><p id="instTxt">Assim a janela fica sem abas e sem barra de endereço.</p><button class="btn forte" id="instalar" hidden>Instalar o app Tela</button></div></div>
+      <div class="passo"><span class="n">2</span><div><b>Posicione a janela</b><p>Deixe a janela no topo do monitor, logo abaixo da webcam: larga o bastante para a coluna de texto e baixa, ocupando mais ou menos um terço da tela.</p></div></div>
+      <div class="passo"><span class="n">3</span><div><b>Abra o controle</b><p>No celular do David ou no computador do Arthur, aponte a câmera para o código ou abra o link.</p><code id="linkCtl"></code><br><span class="qr" id="qr"></span></div></div>
+      <div class="acoes"><button class="btn forte" id="pronto">Tela pronta</button><button class="btn" id="cheia">Tela cheia</button></div>
+      <p class="atalhos">Teclado: <kbd>Espaço</kbd> roda e pausa · <kbd>↑</kbd> <kbd>↓</kbd> voltam e avançam · <kbd>←</kbd> <kbd>→</kbd> mudam a velocidade · <kbd>+</kbd> <kbd>−</kbd> mudam a letra · <kbd>H</kbd> mostra este painel.</p>
     </div>
-  </div>
+  </section>
 </div>
 
-<!-- CONTROLE (celular ou PC) -->
-<div id="vCtl" class="hide">
-  <div id="ctl">
-    <header><span id="estado"><i></i><span id="estadoTxt">Conectando…</span></span><span id="sala"></span></header>
-    <div id="agora"></div>
-    <div id="barra"><div></div></div>
-    <button id="play">Rodar</button>
-    <div class="linha">
-      <button data-c="nudge" data-v="-3">▲ Voltar</button>
-      <div class="val">Velocidade<b id="vel">–</b></div>
-      <button data-c="nudge" data-v="3">Avançar ▼</button>
+<!-- ========== CONTROLE (celular ou computador) ========== -->
+<div id="vCtl" class="ctl" hidden>
+  <div class="grade">
+    <div class="col-e">
+      <div class="topo"><span class="lig" id="lig"><i></i><span id="ligTxt">Conectando…</span></span><button class="btn" id="instalarC" hidden style="min-height:36px;padding:0 12px;font-size:14px">Instalar o app</button></div>
+      <div class="cartao" style="margin-top:8px">
+        <div class="relogio"><span id="crono">00:00</span><span id="ritmo" class="neutro">Cronômetro parado</span></div>
+        <div id="bloco"></div>
+        <div id="lendo"><div class="rot">Lendo agora</div><p id="atual">Abra a tela no computador do David.</p><p id="prox"></p></div>
+      </div>
     </div>
-    <div class="linha">
-      <button data-c="speed" data-v="-0.5">Mais devagar</button>
-      <button data-c="nudge" data-v="-12">Voltar muito</button>
-      <button data-c="speed" data-v="0.5">Mais rápido</button>
+    <div class="col-d">
+      <button id="play" aria-live="polite"><span class="luz"></span><span id="playTxt">Rodar</span></button>
+      <div class="passo-v"><button data-c="speed" data-v="-0.5" aria-label="Mais devagar">−</button><div class="v">Velocidade<b id="vel">–</b></div><button data-c="speed" data-v="0.5" aria-label="Mais rápido">+</button></div>
+      <div class="fileira"><button data-c="nudge" data-v="-2">▲ Voltar</button><button data-c="nudge" data-v="2">Avançar ▼</button></div>
+      <h2>Pular para o bloco</h2>
+      <div id="blocos"></div>
+      <details>
+        <summary>Ajustes da tela</summary>
+        <div class="aj">
+          <div class="passo-v"><button data-c="font" data-v="-4" aria-label="Letra menor">−</button><div class="v">Tamanho da letra<b id="fsv">–</b></div><button data-c="font" data-v="4" aria-label="Letra maior">+</button></div>
+          <div class="passo-v"><button data-c="col" data-v="-2" aria-label="Coluna mais estreita">−</button><div class="v">Letras por linha<b id="colv">–</b></div><button data-c="col" data-v="2" aria-label="Coluna mais larga">+</button></div>
+          <div class="passo-v"><button data-c="faixa" data-v="-3" aria-label="Linha de leitura mais para cima">−</button><div class="v">Altura da linha de leitura<b id="faixav">–</b></div><button data-c="faixa" data-v="3" aria-label="Linha de leitura mais para baixo">+</button></div>
+          <button class="larga" data-c="zerar" data-confirma>Zerar o cronômetro</button>
+          <button class="larga" data-c="top" data-confirma>Voltar ao início do roteiro</button>
+          <h2 style="margin-top:12px">Trocar o roteiro</h2>
+          <p class="dica">Cole o roteiro em Markdown, no mesmo formato do arquivo. A tela troca na hora e guarda a versão nova.</p>
+          <textarea id="novo" name="roteiro" aria-label="Roteiro novo" autocomplete="off" spellcheck="false"></textarea>
+          <button class="larga" id="enviar">Enviar roteiro para a tela</button>
+          <button class="larga" id="padrao" data-confirma>Voltar ao roteiro original</button>
+        </div>
+      </details>
+      <p class="dica" style="margin-top:14px">No computador: espaço roda e pausa, ↑ ↓ voltam e avançam, ← → mudam a velocidade.</p>
     </div>
-    <h2>Pular para</h2>
-    <div id="secs"></div>
-    <details>
-      <summary>Ajustes da tela</summary>
-      <div class="linha">
-        <button data-c="font" data-v="-4">Letra −</button>
-        <div class="val">Letra<b id="fsv">–</b></div>
-        <button data-c="font" data-v="4">Letra +</button>
-      </div>
-      <div class="linha">
-        <button data-c="width" data-v="-5">Coluna −</button>
-        <div class="val">Coluna<b id="wv">–</b></div>
-        <button data-c="width" data-v="5">Coluna +</button>
-      </div>
-      <div class="linha">
-        <button data-c="line" data-v="-3">Linha ▲</button>
-        <div class="val">Linha de leitura<b id="lv">–</b></div>
-        <button data-c="line" data-v="3">Linha ▼</button>
-      </div>
-      <div class="linha"><button data-c="top" style="grid-column:1/-1">Voltar ao início do roteiro</button></div>
-      <h2>Trocar o roteiro</h2>
-      <p class="dica">Cole o roteiro em Markdown (o mesmo formato do arquivo) e envie. A tela troca na hora e guarda a versão nova.</p>
-      <textarea id="novo" placeholder="# Roteiro..."></textarea>
-      <div class="linha"><button id="enviar" style="grid-column:1/-1">Enviar roteiro para a tela</button></div>
-      <div class="linha"><button id="padrao" style="grid-column:1/-1">Voltar ao roteiro original</button></div>
-    </details>
-    <p class="dica">Atalhos neste controle: espaço roda/pausa, ↑ ↓ voltam e avançam, ← → mudam a velocidade.</p>
   </div>
 </div>
 
@@ -149,235 +183,255 @@ textarea{width:100%;min-height:160px;background:#111;color:var(--ink);border:1px
 <script>
 {
 const SB_URL = "https://roslccmrufneqkdtqaji.supabase.co", SB_KEY = "sb_publishable_Pa54yW4mdHBYY5yvzjBzcA_iG73d6up";
-const qs = new URLSearchParams(location.search);
-const SALA = (qs.get("sala") || "save-3ae2345f").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
-const modo = location.hash === "#controle" ? "controle" : "tela";
+const SALA = (new URLSearchParams(location.search).get("sala") || "save-3ae2345f").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+const MODO = document.documentElement.dataset.modo;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const inline = s => esc(s).replace(/`/g, "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<i>$2</i>");
+const inline = s => esc(s).replace(/`/g, "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1$2");
 const guarda = {
-  get(k, d) { try { const v = localStorage.getItem("tp:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("tp:" + k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = localStorage.getItem("tp2:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tp2:" + k, JSON.stringify(v)); } catch {} }
 };
+const mmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
 
-/* Lê o roteiro em Markdown e devolve só o que o David fala, com marcas de seção e de slide. */
+/* Lê o roteiro em Markdown e devolve só o que o David fala, mais as marcas (invisíveis) de cada bloco. */
 function ler(md) {
   const L = md.replace(/\r/g, "").split("\n"), out = [];
-  const temInicio = L.some(l => /^##\s+0\./.test(l));
-  let on = !temInicio;
-  for (let i = 0; i < L.length; i++) {
-    const l = L[i].trim();
-    if (!on) { if (/^##\s+0\./.test(l)) on = true; else continue; }
-    if (/^##\s+Árvore de objeções/i.test(l) || /^##\s+Métricas/i.test(l)) break;
-    if (!l || l === "---" || l.startsWith(">")) continue;
+  let on = !L.some(l => /^##\s+1\./.test(l));
+  for (const bruta of L) {
+    const l = bruta.trim();
+    if (!on) { if (/^##\s+1\./.test(l)) on = true; else continue; }
+    if (/^##\s+(Árvore|Métricas)/i.test(l)) break;
+    if (!l || l === "---" || l.startsWith(">") || l.startsWith("|")) continue;
     let m;
     if ((m = l.match(/^#{1,3}\s+(.*)$/))) {
-      const t = m[1].replace(/\*\*/g, "");
-      out.push({ t: "sec", txt: t, curto: t.replace(/\s*\([^)]*min\)\s*$/, "") });
-      continue;
-    }
-    if (l.startsWith("|")) {
-      if (/^\|[\s:|-]+\|$/.test(l)) continue;
-      if (/^\|[\s:|-]+\|$/.test((L[i + 1] || "").trim())) continue;
-      const c = l.split("|").slice(1, -1).map(x => x.trim());
-      out.push({ t: "li", html: c.map(inline).join(" <span style='color:var(--dim)'>→</span> ") });
+      const t = m[1].replace(/\*\*/g, ""), tm = t.match(/\((\d+)\s*a\s*(\d+)\s*min\)/);
+      out.push({ t: "sec", nome: t.replace(/\s*\([^)]*\)\s*$/, ""), ini: tm ? +tm[1] : null, fim: tm ? +tm[2] : null });
       continue;
     }
     if (l.includes("[TELA]")) {
-      const txt = l.replace(/`/g, "").replace("[TELA]", "").replace(/\s+/g, " ").trim();
-      out.push({ t: "cue", html: inline(txt) });
+      const [antes, depois] = l.replace(/`/g, "").split("[TELA]").map(x => x.trim());
+      const p = depois.match(/^Pergunta \d+:\s*(".*?")/);
+      if (p) out.push({ t: "p", html: inline(p[1]) });
+      else if (antes && /:$/.test(antes)) out.push({ t: "p", html: inline(depois) });
       continue;
     }
-    if (/^`?\[SE /.test(l)) { out.push({ t: "opt", html: inline(l.replace(/`/g, "")) }); continue; }
-    if (/^\*\*(Link|Fora do tema|Regra)/.test(l) || /^(O Arthur|Dados de)/.test(l)) { out.push({ t: "note", html: inline(l) }); continue; }
-    if (/^(\d+\.|-)\s/.test(l)) { out.push({ t: "li", html: inline(l.replace(/^-\s/, "• ")) }); continue; }
-    out.push({ t: "p", html: inline(l) });
+    if (/^`?\[SE /.test(l) || /^\*\*(Link|Fora do tema|Regra)/.test(l) || /^(O Arthur|Dados de)/.test(l)) continue;
+    if ((m = l.match(/^Sem autorização.*?fala:\s*(.*)$/))) { out.push({ t: "p", html: inline(m[1]) }); continue; }
+    if (/^-\s/.test(l)) { if ((m = l.match(/\(David\):\s*(.*)$/))) out.push({ t: "p", html: inline(m[1]) }); continue; }
+    out.push({ t: "p", html: inline(l.replace(/^Resposta:\s*/, "")) });
   }
   return out;
 }
 
-/* ---------- conexão ---------- */
+/* ---------- conexão em tempo real (Supabase Realtime) ---------- */
 let canal = null, conectado = false;
-const ouvintes = {};
-function on(ev, fn) { ouvintes[ev] = fn; }
+const ouve = {};
 function envia(ev, payload) { if (canal && conectado) canal.send({ type: "broadcast", event: ev, payload }); }
-function conecta(papel, aoMudarPresenca) {
-  if (!window.supabase) { setTimeout(() => conecta(papel, aoMudarPresenca), 1000); return; }
+function conecta(papel, aoPresenca) {
+  if (!window.supabase) { setTimeout(() => conecta(papel, aoPresenca), 1000); return; }
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
   canal = sb.channel("tp-" + SALA, { config: { broadcast: { self: false }, presence: { key: papel + "-" + Math.random().toString(36).slice(2, 8) } } });
-  ["cmd", "estado", "roteiro", "ping"].forEach(ev => canal.on("broadcast", { event: ev }, m => ouvintes[ev] && ouvintes[ev](m.payload || {})));
+  ["cmd", "estado", "roteiro", "ping"].forEach(ev => canal.on("broadcast", { event: ev }, m => ouve[ev] && ouve[ev](m.payload || {})));
   canal.on("presence", { event: "sync" }, () => {
-    const p = Object.keys(canal.presenceState());
-    aoMudarPresenca && aoMudarPresenca({ telas: p.filter(k => k.startsWith("tela")).length, controles: p.filter(k => k.startsWith("controle")).length });
+    const k = Object.keys(canal.presenceState());
+    aoPresenca && aoPresenca({ telas: k.filter(x => x.startsWith("tela")).length, controles: k.filter(x => x.startsWith("controle")).length });
   });
   canal.subscribe(async s => {
     conectado = s === "SUBSCRIBED";
-    if (conectado) { await canal.track({ papel }); ouvintes._conectou && ouvintes._conectou(); }
-    ouvintes._status && ouvintes._status(conectado);
+    if (conectado) { await canal.track({ papel }); ouve._ok && ouve._ok(); }
+    ouve._status && ouve._status(conectado);
   });
 }
 
-/* ================= TELA ================= */
+/* ---------- instalação como app ---------- */
+let pedidoInstalar = null;
+const instalado = () => matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: fullscreen)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedidoInstalar = e; ouve._instalavel && ouve._instalavel(); });
+async function instalar() { if (!pedidoInstalar) return; pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; ouve._instalavel && ouve._instalavel(); }
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+/* ======================= TELA ======================= */
 function tela() {
+  $("vTela").hidden = false;
   document.body.className = "tela";
-  $("vTela").classList.remove("hide");
-  const S = {
-    rodando: false,
-    vel: guarda.get("vel", 5),
-    fs: guarda.get("fs", 44),
-    larg: guarda.get("larg", 80),
-    linha: guarda.get("linha", 18)
-  };
-  let md = guarda.get("roteiro", null) || ROTEIRO_PADRAO, blocos = [], secEls = [];
+  const S = { rodando: false, vel: guarda.get("vel", 5), fs: guarda.get("fs", 56), col: guarda.get("col", 28), faixa: guarda.get("faixa", 28), inicio: guarda.get("inicio", null) };
+  let md = guarda.get("roteiro", null) || ROTEIRO_PADRAO, blocos = [], secs = [], paras = [];
 
   function monta() {
     blocos = ler(md);
-    $("rolo").innerHTML = blocos.map(b =>
-      b.t === "sec" ? `<div class="sec">${esc(b.txt)}</div>` :
-      `<p class="${b.t}">${b.html}</p>`).join("") + `<p class="fim">Fim do roteiro.</p>`;
-    secEls = [...document.querySelectorAll("#rolo .sec")];
+    let si = -1;
+    $("rolo").innerHTML = blocos.map(b => b.t === "sec" ? `<div class="bloco" data-s="${++si}"></div>` : `<p data-s="${si}">${b.html}</p>`).join("") + `<p class="fim">Fim do roteiro.</p>`;
+    secs = [...document.querySelectorAll("#rolo .bloco")];
+    paras = [...document.querySelectorAll("#rolo p:not(.fim)")];
   }
   function aplica() {
-    const r = document.documentElement.style;
-    r.setProperty("--fs", S.fs + "px");
-    r.setProperty("--linha", S.linha + "vh");
-    $("rolo").style.width = S.larg + "vw";
-    ["vel", "fs", "larg", "linha"].forEach(k => guarda.set(k, S[k]));
+    const st = document.body.style;
+    st.setProperty("--fs", S.fs + "px"); st.setProperty("--col", S.col); st.setProperty("--faixa", S.faixa + "vh");
+    ["vel", "fs", "col", "faixa", "inicio"].forEach(k => guarda.set(k, S[k]));
+    document.body.classList.toggle("rodando", S.rodando);
   }
-  const yLinha = () => innerHeight * S.linha / 100;
-  function secAtual() {
-    const y = yLinha() + 4;
-    let i = -1;
-    secEls.forEach((e, k) => { if (e.getBoundingClientRect().top <= y) i = k; });
-    return Math.max(0, i);
+  const yFaixa = () => innerHeight * S.faixa / 100 + S.fs * 0.75;
+  function paraAtual() {
+    const y = yFaixa();
+    let a = 0;
+    for (let i = 0; i < paras.length; i++) { if (paras[i].getBoundingClientRect().top <= y) a = i; else break; }
+    return a;
   }
   function estado() {
-    const max = document.documentElement.scrollHeight - innerHeight;
+    const i = paraAtual(), p = paras[i], s = p ? +p.dataset.s : 0;
+    const lista = blocos.filter(b => b.t === "sec");
+    const max = document.documentElement.scrollHeight - innerHeight * 2;
     return {
-      rodando: S.rodando, vel: S.vel, fs: S.fs, larg: S.larg, linha: S.linha,
-      sec: secAtual(), secs: blocos.filter(b => b.t === "sec").map(b => b.curto),
-      pct: max > 0 ? Math.min(1, scrollY / Math.max(1, max - innerHeight)) : 0
+      rodando: S.rodando, vel: S.vel, fs: S.fs, col: S.col, faixa: S.faixa,
+      seg: S.inicio ? (Date.now() - S.inicio) / 1000 : null,
+      sec: s, secs: lista.map(b => [b.nome, b.ini, b.fim]),
+      atual: p ? p.textContent.slice(0, 600) : "", prox: paras[i + 1] ? paras[i + 1].textContent.slice(0, 180) : "",
+      pct: max > 0 ? Math.min(1, scrollY / max) : 0
     };
   }
-  let ultimoEnvio = 0;
-  const publica = () => { ultimoEnvio = performance.now(); envia("estado", estado()); };
+  let ultimo = 0;
+  const publica = () => { ultimo = performance.now(); envia("estado", estado()); };
 
-  const linhaPx = () => S.fs * 1.38;
+  const linha = () => S.fs * 1.5;
+  let acc = 0;
+  const vai = y => { scrollTo(0, y); acc = scrollY; };
   const acoes = {
-    play() { S.rodando = true; $("painel").classList.add("hide"); },
-    pause() { S.rodando = false; },
+    play() { S.rodando = true; if (!S.inicio) S.inicio = Date.now(); $("prep").hidden = true; aplica(); },
+    pause() { S.rodando = false; aplica(); },
     toggle() { S.rodando ? acoes.pause() : acoes.play(); },
-    speed(v) { S.vel = Math.min(20, Math.max(0.5, Math.round((S.vel + v) * 2) / 2)); },
-    font(v) {
-      const s = secAtual(), el = secEls[s], antes = el ? el.getBoundingClientRect().top : 0;
-      S.fs = Math.min(110, Math.max(20, S.fs + v)); aplica();
-      if (el) scrollBy(0, el.getBoundingClientRect().top - antes);
-    },
-    width(v) { S.larg = Math.min(100, Math.max(25, S.larg + v)); aplica(); },
-    line(v) { S.linha = Math.min(60, Math.max(5, S.linha + v)); aplica(); },
-    nudge(v) { scrollTo(0, scrollY + v * linhaPx()); acc = scrollY; },
-    jump(i) {
-      const el = secEls[i]; if (!el) return;
-      scrollTo(0, scrollY + el.getBoundingClientRect().top - yLinha()); acc = scrollY;
-    },
-    top() { S.rodando = false; scrollTo(0, 0); acc = 0; }
+    speed(v) { S.vel = Math.min(20, Math.max(0.5, Math.round((S.vel + v) * 2) / 2)); aplica(); },
+    font(v) { const p = paras[paraAtual()], a = p ? p.getBoundingClientRect().top : 0; S.fs = Math.min(120, Math.max(24, S.fs + v)); aplica(); if (p) vai(scrollY + p.getBoundingClientRect().top - a); },
+    col(v) { const p = paras[paraAtual()], a = p ? p.getBoundingClientRect().top : 0; S.col = Math.min(60, Math.max(14, S.col + v)); aplica(); if (p) vai(scrollY + p.getBoundingClientRect().top - a); },
+    faixa(v) { S.faixa = Math.min(60, Math.max(8, S.faixa + v)); aplica(); },
+    nudge(v) { vai(scrollY + v * linha()); },
+    jump(i) { const el = secs[i]; if (el) vai(scrollY + el.getBoundingClientRect().bottom - innerHeight * S.faixa / 100); },
+    top() { S.rodando = false; vai(0); aplica(); },
+    zerar() { S.inicio = null; aplica(); }
   };
-  on("cmd", c => { if (acoes[c.op]) { acoes[c.op](Number(c.v) || 0); publica(); } });
-  on("ping", () => publica());
-  on("roteiro", r => {
+  ouve.cmd = c => { if (acoes[c.op]) { acoes[c.op](Number(c.v) || 0); publica(); } };
+  ouve.ping = publica;
+  ouve.roteiro = r => {
     if (typeof r.md !== "string" || r.md.length > 400000) return;
     md = r.padrao ? ROTEIRO_PADRAO : r.md;
     guarda.set("roteiro", r.padrao ? null : md);
-    S.rodando = false; monta(); scrollTo({ top: 0 }); publica();
-  });
-  on("_conectou", publica);
-  on("_status", ok => $("luz").classList.toggle("on", ok));
+    S.rodando = false; monta(); vai(0); aplica(); publica();
+  };
+  ouve._ok = publica;
+  ouve._status = ok => { $("offline").hidden = ok; };
 
-  /* rolagem contínua */
-  let t0 = performance.now(), acc = 0;
+  let t0 = performance.now();
   function quadro(t) {
     const dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
     if (S.rodando) {
       if (Math.abs(acc - scrollY) > 2) acc = scrollY;
-      acc += S.vel * S.fs * 0.11 * dt;
+      acc += S.vel * S.fs * 0.1 * dt;
       scrollTo(0, acc);
-      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) S.rodando = false;
+      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) { S.rodando = false; aplica(); }
     }
-    if (t - ultimoEnvio > (S.rodando ? 700 : 2000)) publica();
+    if (t - ultimo > (S.rodando ? 600 : 2000)) publica();
     requestAnimationFrame(quadro);
   }
 
-  /* teclado (inclui passador de slides, que manda Page Up / Page Down) */
   addEventListener("keydown", e => {
-    const k = e.key, mapa = {
-      " ": ["toggle"], ArrowUp: ["nudge", -2], ArrowDown: ["nudge", 2], PageUp: ["nudge", -3], PageDown: ["nudge", 3],
-      ArrowLeft: ["speed", -0.5], ArrowRight: ["speed", 0.5], "+": ["font", 4], "=": ["font", 4], "-": ["font", -4],
-      "[": ["width", -5], "]": ["width", 5]
-    };
-    if (mapa[k]) { e.preventDefault(); acoes[mapa[k][0]](mapa[k][1] || 0); publica(); return; }
-    if (k === "f" || k === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
-    if (k === "h" || k === "H" || k === "Escape") $("painel").classList.toggle("hide", k === "Escape" ? true : undefined);
+    const mapa = { " ": ["toggle"], ArrowUp: ["nudge", -2], ArrowDown: ["nudge", 2], PageUp: ["nudge", -3], PageDown: ["nudge", 3],
+      ArrowLeft: ["speed", -0.5], ArrowRight: ["speed", 0.5], "+": ["font", 4], "=": ["font", 4], "-": ["font", -4] };
+    const a = mapa[e.key];
+    if (a && $("prep").hidden) { e.preventDefault(); acoes[a[0]](a[1] || 0); publica(); return; }
+    if (e.key === "h" || e.key === "H") $("prep").hidden = !$("prep").hidden;
+    if (e.key === "Escape") $("prep").hidden = true;
+    if (e.key === "f" || e.key === "F") cheia();
   });
   addEventListener("wheel", () => { acc = scrollY; }, { passive: true });
-  $("fechar").onclick = () => $("painel").classList.add("hide");
-  addEventListener("pagehide", () => guarda.set("pos", scrollY));
+  function cheia() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  $("pronto").onclick = () => { $("prep").hidden = true; };
+  $("cheia").onclick = () => { cheia(); $("prep").hidden = true; };
+  $("instalar").onclick = instalar;
+  ouve._instalavel = () => {
+    $("instalar").hidden = !pedidoInstalar;
+    $("instTxt").textContent = instalado() ? "Pronto: esta janela já é o app." :
+      pedidoInstalar ? "Assim a janela fica sem abas e sem barra de endereço." :
+      "No Chrome ou no Edge, clique no ícone de instalar no fim da barra de endereço (um monitor com uma seta).";
+  };
+  ouve._instalavel();
   setInterval(() => guarda.set("pos", scrollY), 3000);
 
-  const link = location.href.split("#")[0] + "#controle";
+  const link = new URL("controle.html", location.href).href;
   $("linkCtl").textContent = link;
-  try { new QRCode($("qr"), { text: link, width: 168, height: 168 }); } catch { $("qr").classList.add("hide"); }
+  try { new QRCode($("qr"), { text: link, width: 150, height: 150 }); } catch { $("qr").hidden = true; }
 
   aplica(); monta();
-  scrollTo(0, guarda.get("pos", 0)); acc = scrollY;
+  vai(guarda.get("pos", 0));
+  if (instalado()) $("prep").hidden = guarda.get("visto", false);
+  guarda.set("visto", true);
   requestAnimationFrame(quadro);
   conecta("tela");
 }
 
-/* ================= CONTROLE ================= */
+/* ======================= CONTROLE ======================= */
 function controle() {
-  document.body.className = "controle";
-  $("vCtl").classList.remove("hide");
-  $("sala").textContent = "sala " + SALA;
-  let E = null, secsTxt = "", ultimoEstado = 0, pres = { telas: 0, controles: 0 };
+  $("vCtl").hidden = false;
+  let E = null, recebido = 0, pres = { telas: 0, controles: 0 }, chave = "";
   const cmd = (op, v) => envia("cmd", { op, v });
 
   function status() {
-    const viva = E && performance.now() - ultimoEstado < 5000;
-    $("estado").classList.toggle("on", !!viva);
-    $("estadoTxt").textContent = !conectado ? "Sem internet, reconectando…" :
-      viva ? `Tela conectada · ${pres.controles} controle${pres.controles === 1 ? "" : "s"}` : "Tela desconectada: abra a tela no computador do David";
+    const viva = E && performance.now() - recebido < 5000;
+    $("lig").className = "lig " + (viva ? "ok" : conectado ? "mal" : "");
+    $("ligTxt").textContent = !conectado ? "Sem internet, reconectando…" : viva ? (pres.controles > 1 ? `Tela conectada · ${pres.controles} controles` : "Tela conectada") : "Tela desligada: abra a Tela no computador do David";
+  }
+  function ritmo() {
+    if (!E) return;
+    const seg = E.seg == null ? null : E.seg + (E.rodando || E.seg != null ? (performance.now() - recebido) / 1000 : 0);
+    $("crono").textContent = seg == null ? "00:00" : mmss(seg);
+    const b = (E.secs || [])[E.sec], r = $("ritmo");
+    if (seg == null) { r.className = "neutro"; r.textContent = "Começa no primeiro Rodar"; return; }
+    if (!b || b[1] == null) { r.className = "neutro"; r.textContent = "Sem tempo previsto"; return; }
+    const min = seg / 60, ini = b[1], fim = b[2];
+    if (min < ini) { const d = Math.round(ini - min); r.className = "adiantado"; r.textContent = d < 1 ? "No tempo" : `Adiantado ${d} min`; if (d < 1) r.className = "certo"; }
+    else if (min > fim) { const d = Math.max(1, Math.round(min - fim)); r.className = d >= 3 ? "muito" : "atrasado"; r.textContent = `Atrasado ${d} min`; }
+    else { r.className = "certo"; r.textContent = "No tempo"; }
   }
   function desenha() {
     if (!E) return;
-    $("play").textContent = E.rodando ? "Pausar" : "Rodar";
-    $("play").classList.toggle("rodando", E.rodando);
+    $("vCtl").classList.toggle("rodando", E.rodando);
+    $("playTxt").textContent = E.rodando ? "Pausar" : "Rodar";
     $("vel").textContent = E.vel.toFixed(1).replace(".", ",");
-    $("fsv").textContent = E.fs; $("wv").textContent = E.larg + "%"; $("lv").textContent = E.linha + "%";
-    $("barra").firstElementChild.style.width = Math.round(E.pct * 100) + "%";
-    const nomes = E.secs || [];
-    $("agora").innerHTML = nomes[E.sec] ? `<small>Agora:</small> ${esc(nomes[E.sec])}` : "";
-    const k = nomes.join("|");
-    if (k !== secsTxt) {
-      secsTxt = k;
-      $("secs").innerHTML = nomes.map((n, i) => `<button data-i="${i}">${esc(n)}</button>`).join("");
+    $("fsv").textContent = E.fs + " px"; $("colv").textContent = E.col; $("faixav").textContent = E.faixa + "%";
+    const b = (E.secs || [])[E.sec];
+    $("bloco").innerHTML = b ? `<b>${esc(b[0])}</b>${b[1] != null ? ` · previsto de ${b[1]} a ${b[2]} min` : ""}` : "";
+    $("atual").textContent = E.atual || "";
+    $("prox").textContent = E.prox ? "Depois: " + E.prox + (E.prox.length >= 180 ? "…" : "") : "";
+    const k = (E.secs || []).map(x => x.join()).join("|");
+    if (k !== chave) {
+      chave = k;
+      $("blocos").innerHTML = (E.secs || []).map((x, i) => `<button data-i="${i}"><span>${esc(x[0])}</span><span>${x[1] != null ? x[1] + "–" + x[2] + " min" : ""}</span></button>`).join("");
     }
-    [...$("secs").children].forEach((b, i) => b.classList.toggle("atual", i === E.sec));
+    [...$("blocos").children].forEach((el, i) => el.classList.toggle("atual", i === E.sec));
+    ritmo();
   }
-  on("estado", s => { E = s; ultimoEstado = performance.now(); desenha(); status(); });
-  on("_conectou", () => { envia("ping", {}); status(); });
-  on("_status", status);
-  setInterval(status, 1500);
+  ouve.estado = s => { E = s; recebido = performance.now(); desenha(); status(); };
+  ouve._ok = () => { envia("ping", {}); status(); };
+  ouve._status = status;
+  setInterval(() => { status(); ritmo(); }, 500);
 
   $("play").onclick = () => cmd(E && E.rodando ? "pause" : "play");
-  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => cmd(b.dataset.c, b.dataset.v));
-  $("secs").onclick = e => { const b = e.target.closest("button"); if (b) cmd("jump", b.dataset.i); };
+  // Ações que apagam algo pedem um segundo toque em até 3 segundos.
+  const confirma = (b, fazer) => () => {
+    if (!("confirma" in b.dataset) || b.classList.contains("confirma")) { b.classList.remove("confirma"); if (b._txt) b.textContent = b._txt; return fazer(); }
+    b._txt = b.textContent; b.classList.add("confirma"); b.textContent = "Toque de novo para confirmar";
+    setTimeout(() => { b.classList.remove("confirma"); b.textContent = b._txt; }, 3000);
+  };
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = confirma(b, () => cmd(b.dataset.c, b.dataset.v)));
+  $("blocos").onclick = e => { const b = e.target.closest("button"); if (b) cmd("jump", b.dataset.i); };
   $("enviar").onclick = () => {
     const md = $("novo").value.trim();
     if (!md) { $("novo").focus(); return; }
-    envia("roteiro", { md }); $("enviar").textContent = "Enviado ✓";
+    envia("roteiro", { md }); $("enviar").textContent = "Roteiro enviado";
     setTimeout(() => $("enviar").textContent = "Enviar roteiro para a tela", 2500);
   };
-  $("padrao").onclick = () => envia("roteiro", { md: "", padrao: true });
+  $("padrao").onclick = confirma($("padrao"), () => envia("roteiro", { md: "", padrao: true }));
+  $("instalarC").onclick = instalar;
+  ouve._instalavel = () => { $("instalarC").hidden = !pedidoInstalar || instalado(); };
   addEventListener("keydown", e => {
     if (e.target.tagName === "TEXTAREA") return;
     const mapa = { " ": () => $("play").click(), ArrowUp: () => cmd("nudge", -2), ArrowDown: () => cmd("nudge", 2),
@@ -387,8 +441,7 @@ function controle() {
   conecta("controle", p => { pres = p; status(); });
 }
 
-modo === "controle" ? controle() : tela();
-addEventListener("hashchange", () => location.reload());
+MODO === "controle" ? controle() : tela();
 }
 </script>
 </body>
